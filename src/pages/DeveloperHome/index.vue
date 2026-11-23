@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { fetchMe } from '@/api/me';
 import { LINKS } from '@/config/links';
 import { trackPageView } from '@/track/page-view';
+import FlowMap from './FlowMap.vue';
 import { homeAssets } from './media';
+import NavyPill from './NavyPill.vue';
 import PillLink from './PillLink.vue';
 import './lineart/kernel.js';
 import './lineart/host.js';
@@ -21,6 +23,25 @@ const links = LINKS;
 const loggedIn = ref(false);
 const userAvatar = ref('');
 const userName = ref('');
+const splitHero = ref(false);
+const heroMapViewport = ref<HTMLElement | null>(null);
+const heroMapScale = ref<HTMLElement | null>(null);
+function fitHeroMap(retry?: boolean) {
+  const viewport = heroMapViewport.value;
+  const scaleEl = heroMapScale.value;
+  if (!splitHero.value || !viewport || !scaleEl) return;
+  const avail = viewport.clientWidth;
+  if (!avail) {
+    if (retry || !window.requestAnimationFrame) return;
+    window.requestAnimationFrame(function () {
+      fitHeroMap(true);
+    });
+    return;
+  }
+  const scale = avail / 840 > 1 ? 1 : avail / 850;
+  scaleEl.style.transform = 'scale(' + scale + ')';
+  viewport.style.height = Math.ceil(480 * scale) + 'px';
+}
 const userInitial = computed(function () {
   const name = userName.value || '';
   return name ? name.charAt(0) : '';
@@ -47,6 +68,20 @@ onMounted(function () {
   trackPageView(document.title);
   if (host.hlMount) host.hlMount();
   if (host.startDeveloperHome) host.startDeveloperHome();
+  window.addEventListener('resize', function () {
+    fitHeroMap();
+  });
+});
+watch(splitHero, function () {
+  if (splitHero.value) {
+    var manageTab = document.getElementById('tab-manage');
+    if (manageTab) manageTab.click();
+  }
+  void nextTick(function () {
+    if (splitHero.value) fitHeroMap();
+    var host = window as Window & { bindDeveloperFlowLift?: () => void };
+    if (host.bindDeveloperFlowLift) host.bindDeveloperFlowLift();
+  });
 });
 </script>
 <template>
@@ -633,7 +668,7 @@ onMounted(function () {
       </div>
     </header>
     <main id="main">
-      <section class="hero" id="top">
+      <section class="hero" id="top" :class="{ 'hero--split': splitHero }">
         <div class="hero-art">
           <div class="hero-art__stage">
             <figure class="hl-fig hl-fig--side hl-fig--left">
@@ -663,54 +698,134 @@ onMounted(function () {
           <path class="hero-wire" data-wire="right"></path>
         </svg>
         <div class="wrap hero__center">
-          <a class="pill" :href="links.docs"
-            ><b>DEV CENTER</b><span>面向游戏开发者的一站式服务</span
-            ><svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-              <path
-                d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,0,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"
-              /></svg
-          ></a>
-          <h1>
-            <span class="hero-line">专注游戏<span class="hero-accent">创作</span></span
-            ><span class="hero-line"><span class="hero-accent">连接</span>更多玩家</span>
-          </h1>
-          <div class="hero__leads">
-            <p>让游戏开发更轻松，让好作品走向更大舞台。</p>
-            <p>在 TapTap，激发创意、连接玩家、积累口碑、扩大收益。</p>
-          </div>
-          <div class="hero__actions">
-            <a class="btn btn--navy hero-btn" :href="links.console"
-              ><span class="hero-btn__main"
-                ><svg
-                  class="hero-ico"
-                  viewBox="0 0 256 256"
-                  width="22"
-                  height="22"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M227.85,46.89a20,20,0,0,0-18.74-18.74c-13.13-.77-46.65.42-74.48,28.24L131,60H74.36a19.83,19.83,0,0,0-14.14,5.86L25.87,100.19a20,20,0,0,0,11.35,33.95l37.14,5.18,42.32,42.32,5.19,37.18A19.88,19.88,0,0,0,135.34,235a20.13,20.13,0,0,0,6.37,1,19.9,19.9,0,0,0,14.1-5.87l34.34-34.35A19.85,19.85,0,0,0,196,181.64V125l3.6-3.59C227.43,93.54,228.62,60,227.85,46.89ZM76,84h31L75.75,115.28l-27.23-3.8ZM151.6,73.37A72.27,72.27,0,0,1,204,52a72.17,72.17,0,0,1-21.38,52.41L128,159,97,128ZM172,180l-27.49,27.49-3.8-27.23L172,149Zm-72,22c-8.71,11.85-26.19,26-60,26a12,12,0,0,1-12-12c0-33.84,14.12-51.32,26-60A12,12,0,1,1,68.18,175.3C62.3,179.63,55.51,187.8,53,203c15.21-2.51,23.37-9.3,27.7-15.18A12,12,0,1,1,100,202Z"
-                  /></svg
-                >发布游戏</span
+          <div class="hero__copy">
+            <a class="pill" :href="links.docs"
               ><svg
-                class="hero-btn__arrow"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                class="pill__atom"
+                viewBox="0 0 256 256"
+                width="20"
+                height="20"
+                fill="currentColor"
                 aria-hidden="true"
               >
-                <path d="M4 12h15m-6-6 6 6-6 6"></path></svg
+                <path
+                  d="M196.12,128c24.65-34.61,37.22-70.38,19.74-87.86S162.61,35.23,128,59.88C93.39,35.23,57.62,22.66,40.14,40.14S35.23,93.39,59.88,128c-24.65,34.61-37.22,70.38-19.74,87.86h0c5.63,5.63,13.15,8.14,21.91,8.14,18.48,0,42.48-11.17,66-27.88C151.47,212.83,175.47,224,194,224c8.76,0,16.29-2.52,21.91-8.14h0C233.34,198.38,220.77,162.61,196.12,128Zm8.43-76.55c7.64,7.64,2.48,32.4-18.52,63.28a300.33,300.33,0,0,0-21.19-23.57A300.33,300.33,0,0,0,141.27,70C172.15,49,196.91,43.8,204.55,51.45ZM176.29,128a289.14,289.14,0,0,1-22.76,25.53A289.14,289.14,0,0,1,128,176.29a289.14,289.14,0,0,1-25.53-22.76A289.14,289.14,0,0,1,79.71,128,298.62,298.62,0,0,1,128,79.71a289.14,289.14,0,0,1,25.53,22.76A289.14,289.14,0,0,1,176.29,128ZM51.45,51.45c2.2-2.21,5.83-3.35,10.62-3.35C73.89,48.1,92.76,55,114.72,70A304,304,0,0,0,91.16,91.16,300.33,300.33,0,0,0,70,114.73C49,83.85,43.81,59.09,51.45,51.45Zm0,153.1C43.81,196.91,49,172.15,70,141.27a300.33,300.33,0,0,0,21.19,23.57A304.18,304.18,0,0,0,114.73,186C83.85,207,59.09,212.2,51.45,204.55Zm153.1,0c-7.64,7.65-32.4,2.48-63.28-18.52a304.18,304.18,0,0,0,23.57-21.19A300.33,300.33,0,0,0,186,141.27C207,172.15,212.19,196.91,204.55,204.55ZM140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Z"
+                /></svg
+              ><span>面向游戏开发者的一站式服务</span
+              ><svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,0,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"
+                /></svg
             ></a>
-            <button class="plug is-apart" type="button" id="copyPrompt" aria-label="复制 Prompt">
-              <span class="plug__stage">
-                <span class="plug__socket plug__move plug__right">
-                  <span class="plug__socket-art">
+            <h1>
+              <span class="hero-line">专注游戏<span class="hero-accent">创作</span></span
+              ><span class="hero-line"><span class="hero-accent">连接</span>更多玩家</span>
+            </h1>
+            <div class="hero__leads">
+              <p>让游戏开发更轻松，让好作品走向更大舞台。</p>
+              <p v-if="splitHero">在 TapTap，连接玩家、积累口碑、创造收益。</p>
+              <p v-else>在 TapTap，激发创意、连接玩家、积累口碑、扩大收益。</p>
+            </div>
+            <div class="hero__actions">
+              <a class="btn btn--navy hero-btn" :href="links.console"
+                ><span class="hero-btn__main"
+                  ><svg
+                    class="hero-ico"
+                    viewBox="0 0 256 256"
+                    width="22"
+                    height="22"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M227.85,46.89a20,20,0,0,0-18.74-18.74c-13.13-.77-46.65.42-74.48,28.24L131,60H74.36a19.83,19.83,0,0,0-14.14,5.86L25.87,100.19a20,20,0,0,0,11.35,33.95l37.14,5.18,42.32,42.32,5.19,37.18A19.88,19.88,0,0,0,135.34,235a20.13,20.13,0,0,0,6.37,1,19.9,19.9,0,0,0,14.1-5.87l34.34-34.35A19.85,19.85,0,0,0,196,181.64V125l3.6-3.59C227.43,93.54,228.62,60,227.85,46.89ZM76,84h31L75.75,115.28l-27.23-3.8ZM151.6,73.37A72.27,72.27,0,0,1,204,52a72.17,72.17,0,0,1-21.38,52.41L128,159,97,128ZM172,180l-27.49,27.49-3.8-27.23L172,149Zm-72,22c-8.71,11.85-26.19,26-60,26a12,12,0,0,1-12-12c0-33.84,14.12-51.32,26-60A12,12,0,1,1,68.18,175.3C62.3,179.63,55.51,187.8,53,203c15.21-2.51,23.37-9.3,27.7-15.18A12,12,0,1,1,100,202Z"
+                    /></svg
+                  >发布游戏</span
+                ><svg
+                  class="hero-btn__arrow"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 12h15m-6-6 6 6-6 6"></path></svg
+              ></a>
+              <button class="btn hero-copy" type="button" id="copyPromptPlain">
+                <svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H184V88a8,8,0,0,0-8-8H96V48H208Z"
+                  />
+                </svg>
+                <span class="hero-copy__label">复制 Prompt</span>
+              </button>
+              <button class="plug is-apart" type="button" id="copyPrompt" aria-label="复制 Prompt">
+                <span class="plug__stage">
+                  <span class="plug__socket plug__move plug__right">
+                    <span class="plug__socket-art">
+                      <svg
+                        class="plug__union plug__shape"
+                        xmlns="http://www.w3.org/2000/svg"
+                        xmlns:xlink="http://www.w3.org/1999/xlink"
+                        viewBox="0 0 120 60"
+                        width="120"
+                        height="60"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <g id="Union">
+                          <use xlink:href="#stroke0_0_15" fill="white" />
+                          <mask id="stroke1_0_15" fill="white">
+                            <use xlink:href="#stroke0_0_15" />
+                          </mask>
+                          <path
+                            d="M9.80487 0C7.35788 6.6963e-05 5.50394 0.977692 4.24529 3.61111C2.98665 6.24453 0 13.1244 0 30.4266C0 47.7288 2.46608 53.3333 3.67925 56.1111C4.89243 58.8889 7.35788 59.9999 9.80487 60H78.3474C83.559 60 88.5687 57.9879 92.3287 54.3848L98.1176 48.6368C98.8375 47.9219 99.8085 47.5236 100.823 47.53C104.058 47.5503 111.203 47.5944 112.075 47.5944C113.208 47.5944 120 46.56 120 30C120 13.44 112.896 12.48 112.075 12.48C111.437 12.48 103.608 12.48 100.159 12.48C99.1265 12.48 98.1402 12.0611 97.4222 11.319L92.4226 6.15234C88.6179 2.22053 83.3766 0 77.9009 0H9.80487Z"
+                            stroke-width="2"
+                            class="plug__outline"
+                            mask="url(#stroke1_0_15)"
+                          />
+                        </g>
+                        <defs>
+                          <path
+                            id="stroke0_0_15"
+                            d="M9.80487 0C7.35788 6.6963e-05 5.50394 0.977692 4.24529 3.61111C2.98665 6.24453 0 13.1244 0 30.4266C0 47.7288 2.46608 53.3333 3.67925 56.1111C4.89243 58.8889 7.35788 59.9999 9.80487 60H78.3474C83.559 60 88.5686 57.9879 92.3287 54.3848L98.1176 48.6368C98.8375 47.9219 99.8085 47.5236 100.823 47.53C104.058 47.5503 111.203 47.5944 112.075 47.5944C113.208 47.5944 120 46.56 120 30C120 13.44 112.896 12.48 112.075 12.48C111.437 12.48 103.608 12.48 100.159 12.48C99.1265 12.48 98.1402 12.0611 97.4222 11.319L92.4226 6.15234C88.6179 2.22053 83.3766 0 77.9009 0H9.80487Z"
+                          />
+                        </defs>
+                      </svg>
+                      <img class="plug__cap" :src="homeAssets['socket-cap.svg']" alt="" width="12" height="54" />
+                      <img
+                        class="plug__hole plug__hole--a"
+                        :src="homeAssets['socket-hole.svg']"
+                        alt=""
+                        width="4"
+                        height="12"
+                      />
+                      <img
+                        class="plug__hole plug__hole--b"
+                        :src="homeAssets['socket-hole.svg']"
+                        alt=""
+                        width="4"
+                        height="12"
+                      />
+                      <span class="plug__prompt"><span class="plug__label">Prompt</span></span>
+                      <img
+                        class="plug__seam plug__seam--socket"
+                        :src="homeAssets['socket-seam.svg']"
+                        alt=""
+                        width="3"
+                        height="31"
+                      />
+                    </span>
+                  </span>
+                  <span class="plug__pins plug__move plug__left" aria-hidden="true"><span></span><span></span></span>
+                  <span class="plug__mask plug__move plug__right"
+                    ><img :src="homeAssets['socket-mask.svg']" alt="" width="29" height="60"
+                  /></span>
+                  <span class="plug__head plug__move plug__left">
                     <svg
                       class="plug__union plug__shape"
                       xmlns="http://www.w3.org/2000/svg"
@@ -722,125 +837,74 @@ onMounted(function () {
                       focusable="false"
                     >
                       <g id="Union">
-                        <use xlink:href="#stroke0_0_15" fill="white" />
-                        <mask id="stroke1_0_15" fill="white">
-                          <use xlink:href="#stroke0_0_15" />
+                        <use xlink:href="#stroke0_0_19" fill="white" />
+                        <mask id="stroke1_0_19" fill="white">
+                          <use xlink:href="#stroke0_0_19" />
                         </mask>
                         <path
-                          d="M9.80487 0C7.35788 6.6963e-05 5.50394 0.977692 4.24529 3.61111C2.98665 6.24453 0 13.1244 0 30.4266C0 47.7288 2.46608 53.3333 3.67925 56.1111C4.89243 58.8889 7.35788 59.9999 9.80487 60H78.3474C83.559 60 88.5687 57.9879 92.3287 54.3848L98.1176 48.6368C98.8375 47.9219 99.8085 47.5236 100.823 47.53C104.058 47.5503 111.203 47.5944 112.075 47.5944C113.208 47.5944 120 46.56 120 30C120 13.44 112.896 12.48 112.075 12.48C111.437 12.48 103.608 12.48 100.159 12.48C99.1265 12.48 98.1402 12.0611 97.4222 11.319L92.4226 6.15234C88.6179 2.22053 83.3766 0 77.9009 0H9.80487Z"
+                          d="M110.195 0C112.642 6.6963e-05 114.496 0.977692 115.755 3.61111C117.013 6.24453 120 13.1244 120 30.4266C120 47.7288 117.534 53.3333 116.321 56.1111C115.108 58.8889 112.642 59.9999 110.195 60H41.6526C36.441 60 31.4314 57.9879 27.6713 54.3848L21.8824 48.6368C21.1625 47.9219 20.1915 47.5236 19.177 47.53C15.9421 47.5503 8.79671 47.5944 7.92453 47.5944C6.79245 47.5944 0 46.56 0 30C0 13.44 7.10421 12.48 7.92453 12.48C8.56252 12.48 16.392 12.48 19.8409 12.48C20.8735 12.48 21.8598 12.0611 22.5778 11.319L27.5774 6.15234C31.3821 2.22053 36.6234 0 42.0991 0H110.195Z"
                           stroke-width="2"
                           class="plug__outline"
-                          mask="url(#stroke1_0_15)"
+                          mask="url(#stroke1_0_19)"
                         />
                       </g>
                       <defs>
                         <path
-                          id="stroke0_0_15"
-                          d="M9.80487 0C7.35788 6.6963e-05 5.50394 0.977692 4.24529 3.61111C2.98665 6.24453 0 13.1244 0 30.4266C0 47.7288 2.46608 53.3333 3.67925 56.1111C4.89243 58.8889 7.35788 59.9999 9.80487 60H78.3474C83.559 60 88.5686 57.9879 92.3287 54.3848L98.1176 48.6368C98.8375 47.9219 99.8085 47.5236 100.823 47.53C104.058 47.5503 111.203 47.5944 112.075 47.5944C113.208 47.5944 120 46.56 120 30C120 13.44 112.896 12.48 112.075 12.48C111.437 12.48 103.608 12.48 100.159 12.48C99.1265 12.48 98.1402 12.0611 97.4222 11.319L92.4226 6.15234C88.6179 2.22053 83.3766 0 77.9009 0H9.80487Z"
+                          id="stroke0_0_19"
+                          d="M110.195 0C112.642 6.6963e-05 114.496 0.977692 115.755 3.61111C117.013 6.24453 120 13.1244 120 30.4266C120 47.7288 117.534 53.3333 116.321 56.1111C115.108 58.8889 112.642 59.9999 110.195 60H41.6526C36.441 60 31.4314 57.9879 27.6713 54.3848L21.8824 48.6368C21.1625 47.9219 20.1915 47.5236 19.177 47.53C15.9421 47.5503 8.79671 47.5944 7.92453 47.5944C6.79245 47.5944 0 46.56 0 30C0 13.44 7.10421 12.48 7.92453 12.48C8.56252 12.48 16.392 12.48 19.8409 12.48C20.8735 12.48 21.8598 12.0611 22.5778 11.319L27.5774 6.15234C31.3821 2.22053 36.6234 0 42.0991 0H110.195Z"
                         />
                       </defs>
                     </svg>
-                    <img class="plug__cap" :src="homeAssets['socket-cap.svg']" alt="" width="12" height="54" />
+                    <img class="plug__slit" :src="homeAssets['ellipse-slit.svg']" alt="" width="5" height="23" />
                     <img
-                      class="plug__hole plug__hole--a"
-                      :src="homeAssets['socket-hole.svg']"
-                      alt=""
-                      width="4"
-                      height="12"
-                    />
-                    <img
-                      class="plug__hole plug__hole--b"
-                      :src="homeAssets['socket-hole.svg']"
-                      alt=""
-                      width="4"
-                      height="12"
-                    />
-                    <span class="plug__prompt"><span class="plug__label">Prompt</span></span>
-                    <img
-                      class="plug__seam plug__seam--socket"
-                      :src="homeAssets['socket-seam.svg']"
+                      class="plug__seam plug__seam--plug"
+                      :src="homeAssets['seam-plug.svg']"
                       alt=""
                       width="3"
                       height="31"
                     />
+                    <span class="plug__copy">复制</span>
+                    <span class="plug__dot" aria-hidden="true"></span>
+                    <img class="plug__ring" :src="homeAssets['ring.svg']" alt="" width="22" height="22" />
                   </span>
                 </span>
-                <span class="plug__pins plug__move plug__left" aria-hidden="true"><span></span><span></span></span>
-                <span class="plug__mask plug__move plug__right"
-                  ><img :src="homeAssets['socket-mask.svg']" alt="" width="29" height="60"
-                /></span>
-                <span class="plug__head plug__move plug__left">
-                  <svg
-                    class="plug__union plug__shape"
-                    xmlns="http://www.w3.org/2000/svg"
-                    xmlns:xlink="http://www.w3.org/1999/xlink"
-                    viewBox="0 0 120 60"
-                    width="120"
-                    height="60"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <g id="Union">
-                      <use xlink:href="#stroke0_0_19" fill="white" />
-                      <mask id="stroke1_0_19" fill="white">
-                        <use xlink:href="#stroke0_0_19" />
-                      </mask>
-                      <path
-                        d="M110.195 0C112.642 6.6963e-05 114.496 0.977692 115.755 3.61111C117.013 6.24453 120 13.1244 120 30.4266C120 47.7288 117.534 53.3333 116.321 56.1111C115.108 58.8889 112.642 59.9999 110.195 60H41.6526C36.441 60 31.4314 57.9879 27.6713 54.3848L21.8824 48.6368C21.1625 47.9219 20.1915 47.5236 19.177 47.53C15.9421 47.5503 8.79671 47.5944 7.92453 47.5944C6.79245 47.5944 0 46.56 0 30C0 13.44 7.10421 12.48 7.92453 12.48C8.56252 12.48 16.392 12.48 19.8409 12.48C20.8735 12.48 21.8598 12.0611 22.5778 11.319L27.5774 6.15234C31.3821 2.22053 36.6234 0 42.0991 0H110.195Z"
-                        stroke-width="2"
-                        class="plug__outline"
-                        mask="url(#stroke1_0_19)"
-                      />
-                    </g>
-                    <defs>
-                      <path
-                        id="stroke0_0_19"
-                        d="M110.195 0C112.642 6.6963e-05 114.496 0.977692 115.755 3.61111C117.013 6.24453 120 13.1244 120 30.4266C120 47.7288 117.534 53.3333 116.321 56.1111C115.108 58.8889 112.642 59.9999 110.195 60H41.6526C36.441 60 31.4314 57.9879 27.6713 54.3848L21.8824 48.6368C21.1625 47.9219 20.1915 47.5236 19.177 47.53C15.9421 47.5503 8.79671 47.5944 7.92453 47.5944C6.79245 47.5944 0 46.56 0 30C0 13.44 7.10421 12.48 7.92453 12.48C8.56252 12.48 16.392 12.48 19.8409 12.48C20.8735 12.48 21.8598 12.0611 22.5778 11.319L27.5774 6.15234C31.3821 2.22053 36.6234 0 42.0991 0H110.195Z"
-                      />
-                    </defs>
-                  </svg>
-                  <img class="plug__slit" :src="homeAssets['ellipse-slit.svg']" alt="" width="5" height="23" />
-                  <img
-                    class="plug__seam plug__seam--plug"
-                    :src="homeAssets['seam-plug.svg']"
-                    alt=""
-                    width="3"
-                    height="31"
+                <span class="plug__tip" aria-hidden="true"
+                  ><span class="plug__tip-body"
+                    >已复制<svg viewBox="0 0 256 256" width="13" height="13" fill="none" aria-hidden="true">
+                      <polyline
+                        points="40 144 96 200 216 80"
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="16"
+                      /></svg></span
+                ></span>
+                <span class="plug__status" id="copyStatus" aria-live="polite"></span>
+              </button>
+            </div>
+            <p class="hero-helper">
+              复制 Prompt，让 AI Agent 帮你接入与发布。<button type="button" id="viewPrompt">
+                查看 Prompt
+                <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,0,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"
                   />
-                  <span class="plug__copy">复制</span>
-                  <span class="plug__dot" aria-hidden="true"></span>
-                  <img class="plug__ring" :src="homeAssets['ring.svg']" alt="" width="22" height="22" />
-                </span>
-              </span>
-              <span class="plug__tip" aria-hidden="true"
-                ><span class="plug__tip-body"
-                  >已复制<svg viewBox="0 0 256 256" width="13" height="13" fill="none" aria-hidden="true">
-                    <polyline
-                      points="40 144 96 200 216 80"
-                      stroke="currentColor"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="16"
-                    /></svg></span
-              ></span>
-              <span class="plug__status" id="copyStatus" aria-live="polite"></span>
-            </button>
-          </div>
-          <p class="hero-helper">
-            复制 Prompt，让 AI Agent 帮你接入与发布。<button type="button" id="viewPrompt">
-              查看 Prompt
-              <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,0,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"
-                />
-              </svg>
-            </button>
-          </p>
-          <pre class="prompt-box" id="promptBox" hidden>
+                </svg>
+              </button>
+            </p>
+            <pre class="prompt-box" id="promptBox" hidden>
 请根据我的想法或现有项目，帮我继续游戏开发与发布。
 
 先查阅 TapTap 已发布的文档，再按项目需要继续：
 {{ links.llmsTxt }}</pre>
+          </div>
+          <div v-if="splitHero" class="hero__map">
+            <div class="hero__map-viewport" ref="heroMapViewport">
+              <div class="hero__map-scale" ref="heroMapScale">
+                <FlowMap id-prefix="hero-" compact />
+              </div>
+            </div>
+          </div>
         </div>
         <div class="wrap cap-row">
           <ul class="caps">
@@ -941,423 +1005,7 @@ onMounted(function () {
                     aria-labelledby="tab-enable"
                   >
                     <div class="flow-fade" aria-hidden="true"></div>
-                    <div class="flow">
-                      <svg class="flow__wires" viewBox="0 0 1040 480" aria-hidden="true">
-                        <defs>
-                          <linearGradient
-                            id="flow-beam-0"
-                            gradientUnits="userSpaceOnUse"
-                            x1="430"
-                            x2="490"
-                            y1="0"
-                            y2="0"
-                          >
-                            <animate
-                              attributeName="x1"
-                              dur="5s"
-                              values="430;980"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <animate
-                              attributeName="x2"
-                              dur="5s"
-                              values="490;1040"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <stop offset="0%" stop-color="#3983ef" stop-opacity="0" />
-                            <stop offset="5%" stop-color="#3983ef" />
-                            <stop offset="32.5%" stop-color="#69b6ea" />
-                            <stop offset="100%" stop-color="#69b6ea" stop-opacity="0" />
-                          </linearGradient>
-                          <linearGradient
-                            id="flow-beam-1"
-                            gradientUnits="userSpaceOnUse"
-                            x1="430"
-                            x2="490"
-                            y1="0"
-                            y2="0"
-                          >
-                            <animate
-                              attributeName="x1"
-                              dur="6.5s"
-                              values="430;980"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <animate
-                              attributeName="x2"
-                              dur="6.5s"
-                              values="490;1040"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <stop offset="0%" stop-color="#3983ef" stop-opacity="0" />
-                            <stop offset="5%" stop-color="#3983ef" />
-                            <stop offset="32.5%" stop-color="#69b6ea" />
-                            <stop offset="100%" stop-color="#69b6ea" stop-opacity="0" />
-                          </linearGradient>
-                          <linearGradient
-                            id="flow-beam-2"
-                            gradientUnits="userSpaceOnUse"
-                            x1="430"
-                            x2="490"
-                            y1="0"
-                            y2="0"
-                          >
-                            <animate
-                              attributeName="x1"
-                              dur="4.5s"
-                              values="430;980"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <animate
-                              attributeName="x2"
-                              dur="4.5s"
-                              values="490;1040"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <stop offset="0%" stop-color="#3983ef" stop-opacity="0" />
-                            <stop offset="5%" stop-color="#3983ef" />
-                            <stop offset="32.5%" stop-color="#69b6ea" />
-                            <stop offset="100%" stop-color="#69b6ea" stop-opacity="0" />
-                          </linearGradient>
-                          <linearGradient
-                            id="flow-beam-3"
-                            gradientUnits="userSpaceOnUse"
-                            x1="430"
-                            x2="490"
-                            y1="0"
-                            y2="0"
-                          >
-                            <animate
-                              attributeName="x1"
-                              dur="5.5s"
-                              values="430;980"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <animate
-                              attributeName="x2"
-                              dur="5.5s"
-                              values="490;1040"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <stop offset="0%" stop-color="#3983ef" stop-opacity="0" />
-                            <stop offset="5%" stop-color="#3983ef" />
-                            <stop offset="32.5%" stop-color="#69b6ea" />
-                            <stop offset="100%" stop-color="#69b6ea" stop-opacity="0" />
-                          </linearGradient>
-                          <linearGradient
-                            id="flow-beam-4"
-                            gradientUnits="userSpaceOnUse"
-                            x1="430"
-                            x2="490"
-                            y1="0"
-                            y2="0"
-                          >
-                            <animate
-                              attributeName="x1"
-                              dur="4s"
-                              values="430;980"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <animate
-                              attributeName="x2"
-                              dur="4s"
-                              values="490;1040"
-                              keyTimes="0;1"
-                              keySplines="0.16 1 0.3 1"
-                              calcMode="spline"
-                              repeatCount="indefinite"
-                            />
-                            <stop offset="0%" stop-color="#3983ef" stop-opacity="0" />
-                            <stop offset="5%" stop-color="#3983ef" />
-                            <stop offset="32.5%" stop-color="#69b6ea" />
-                            <stop offset="100%" stop-color="#69b6ea" stop-opacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <g>
-                          <path
-                            d="M 518 239 C 630 239, 678 62, 758 62"
-                            fill="none"
-                            stroke="rgba(24,24,27,0.10)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                          <path
-                            d="M 518 239 C 630 239, 678 62, 758 62"
-                            fill="none"
-                            stroke="url(#flow-beam-0)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                        </g>
-                        <g>
-                          <path
-                            d="M 518 239 C 650 239, 738 180, 806 180"
-                            fill="none"
-                            stroke="rgba(24,24,27,0.10)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                          <path
-                            d="M 518 239 C 650 239, 738 180, 806 180"
-                            fill="none"
-                            stroke="url(#flow-beam-1)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                        </g>
-                        <g>
-                          <path
-                            d="M 518 239 C 650 239, 738 298, 806 298"
-                            fill="none"
-                            stroke="rgba(24,24,27,0.10)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                          <path
-                            d="M 518 239 C 650 239, 738 298, 806 298"
-                            fill="none"
-                            stroke="url(#flow-beam-2)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                        </g>
-                        <g>
-                          <path
-                            d="M 518 239 C 630 239, 678 416, 758 416"
-                            fill="none"
-                            stroke="rgba(24,24,27,0.10)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                          <path
-                            d="M 518 239 C 630 239, 678 416, 758 416"
-                            fill="none"
-                            stroke="url(#flow-beam-3)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                        </g>
-                        <g>
-                          <path
-                            d="M 256 239 H 380"
-                            fill="none"
-                            stroke="rgba(24,24,27,0.10)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                          <path
-                            d="M 256 239 H 380"
-                            fill="none"
-                            stroke="url(#flow-beam-4)"
-                            stroke-linecap="round"
-                            stroke-width="1.5"
-                          ></path>
-                        </g>
-                        <g class="flow-particles">
-                          <rect
-                            class="flow-particle"
-                            fill="#00C2A8"
-                            width="9"
-                            height="9"
-                            rx="4.5"
-                            x="317"
-                            y="226"
-                            style="animation-delay: 0s"
-                          ></rect>
-                          <rect
-                            class="flow-particle"
-                            fill="#14C9B0"
-                            width="4"
-                            height="4"
-                            rx="2"
-                            x="343"
-                            y="243"
-                            style="animation-delay: 0.3s"
-                          ></rect>
-                          <rect
-                            class="flow-particle"
-                            fill="#00D4C4"
-                            width="9"
-                            height="9"
-                            rx="4.5"
-                            x="365"
-                            y="222"
-                            style="animation-delay: 0.6s"
-                          ></rect>
-                          <rect
-                            class="flow-particle"
-                            fill="#0BB8A4"
-                            width="4"
-                            height="4"
-                            rx="2"
-                            x="335"
-                            y="251"
-                            style="animation-delay: 0.9s"
-                          ></rect>
-                          <rect
-                            class="flow-particle"
-                            fill="#00E0C8"
-                            width="9"
-                            height="9"
-                            rx="4.5"
-                            x="377"
-                            y="234"
-                            style="animation-delay: 1.2s"
-                          ></rect>
-                          <rect
-                            class="flow-particle flow-particle--right"
-                            fill="#00C2A8"
-                            width="9"
-                            height="9"
-                            rx="4.5"
-                            x="562"
-                            y="226"
-                            style="animation-delay: 0.15s"
-                          ></rect>
-                          <rect
-                            class="flow-particle flow-particle--right"
-                            fill="#2AD4B8"
-                            width="4"
-                            height="4"
-                            rx="2"
-                            x="542"
-                            y="243"
-                            style="animation-delay: 0.45s"
-                          ></rect>
-                          <rect
-                            class="flow-particle flow-particle--right"
-                            fill="#00B39A"
-                            width="9"
-                            height="9"
-                            rx="4.5"
-                            x="514"
-                            y="222"
-                            style="animation-delay: 0.75s"
-                          ></rect>
-                          <rect
-                            class="flow-particle flow-particle--right"
-                            fill="#1AD0B4"
-                            width="4"
-                            height="4"
-                            rx="2"
-                            x="550"
-                            y="251"
-                            style="animation-delay: 1.05s"
-                          ></rect>
-                          <rect
-                            class="flow-particle flow-particle--right"
-                            fill="#00D9C5"
-                            width="9"
-                            height="9"
-                            rx="4.5"
-                            x="502"
-                            y="234"
-                            style="animation-delay: 1.35s"
-                          ></rect>
-                        </g>
-                      </svg>
-                      <div class="flow-source" aria-hidden="true"></div>
-                      <div class="flow-node flow-node--under" style="left: 100px; top: 95px">
-                        <span class="flow-tile flow-tile--photo"
-                          ><img :src="homeAssets['game-tile.png']" alt=""
-                        /></span>
-                        <span class="flow-label">你的游戏</span>
-                      </div>
-                      <span class="flow-plus" aria-hidden="true">+</span>
-                      <div class="flow-node flow-node--under" style="left: 100px; top: 273px">
-                        <span class="flow-tile flow-tile--agent"
-                          ><svg viewBox="0 0 120 120" width="46" height="46" aria-hidden="true">
-                            <path
-                              d="M97.133 53.4287C101.985 53.4287 106.449 53.706 109.069 55.8438C111.688 57.9821 111.458 60.5589 111.458 63.334L111.552 91.7637C111.552 96.4923 107.912 100.44 103.153 100.899L91.7678 102.048C89.575 102.231 87.6615 100.532 87.6613 98.375V66.0254C87.6613 61.8477 87.1011 59.5061 85.8879 58.3125C85.7014 58.129 85.5608 57.9912 85.3742 57.8994C84.815 57.5321 84.722 56.7979 85.2346 56.3848C87.7075 54.4567 92.1405 53.4288 97.133 53.4287Z"
-                              fill="#7B78FF"
-                            />
-                            <path
-                              d="M44.8244 21.3565C51.4183 21.098 55.8724 24.3252 57.7082 29.5176L79.1262 90.1299C79.136 90.1532 79.7242 91.5518 80.2053 92.1328C80.6903 92.7184 81.1245 92.8512 81.5744 92.9756C82.6183 93.2643 82.5907 94.435 81.7375 95.3438C80.884 96.2528 77.8169 98.876 69.3254 99.1963C62.9047 99.587 57.411 95.4601 55.4572 89.4375L54.6213 86.8604L30.8362 88.4756L29.7981 91.7871C28.0644 97.3441 27.5133 100.596 21.4963 100.911L9.64572 101.822C6.73163 102.046 4.64272 99.2901 5.59885 96.4824L28.925 27.9912C28.9316 27.9744 29.2601 27.1222 28.674 26.1319C28.4177 25.6988 27.8861 25.0834 27.3654 24.5254C26.8015 23.9207 27.0891 22.9508 27.9055 22.8203C28.8492 22.6702 30.2041 22.4736 32.0901 22.2373C36.7229 21.6569 44.7528 21.3591 44.8244 21.3565ZM42.7844 54.3418C42.0368 54.3812 41.3735 54.8837 41.1526 55.5723L35.9719 72.0928L49.5197 71.1338L44.4162 55.4014C44.1952 54.7358 43.5322 54.3026 42.7844 54.3418Z"
-                              fill-rule="evenodd"
-                              clip-rule="evenodd"
-                              fill="#7B78FF"
-                            />
-                            <path
-                              d="M95.6604 10.1104C96.425 8.09214 99.2796 8.09209 100.044 10.1104L103.952 20.4278C104.403 21.6168 105.317 22.572 106.485 23.0742L115.112 26.7832C117.003 27.5962 117.003 30.2769 115.112 31.0899L106.485 34.7989C105.316 35.3011 104.403 36.2562 103.952 37.4453L100.044 47.7627C99.2795 49.7806 96.4251 49.7806 95.6604 47.7627L91.7522 37.4453C91.3018 36.2561 90.3872 35.3011 89.219 34.7989L80.592 31.0899C78.7013 30.2768 78.7014 27.5964 80.592 26.7832L89.219 23.0742C90.3872 22.5721 91.3017 21.6169 91.7522 20.4278L95.6604 10.1104Z"
-                              fill="#7B78FF"
-                            /></svg
-                        ></span>
-                        <span class="flow-label">AI Agent</span>
-                      </div>
-                      <div class="pane-tip pane-tip--tap" role="status">一站式游戏发布<br />完整的平台生态助力</div>
-                      <div class="flow-node flow-node--mark" style="left: 388px; top: 183px">
-                        <span class="flow-mark"
-                          ><svg viewBox="-127 -313 1026 1026" width="112" height="112" aria-hidden="true">
-                            <path
-                              fill="#ffffff"
-                              d="M667.397 64.2871C696.719 63.747 725.385 76.1704 744.174 97.5059C779.515 137.631 771.065 192.109 767.593 206.886C758.681 244.773 738.309 272.243 710.608 288.602C678.276 307.7 634.641 310.014 611.029 301.912V357.2C611.028 376.491 596.445 392.657 577.27 394.586L531.55 399.216C522.676 400.142 514.998 393.197 514.998 384.284V130.301C514.998 113.325 512.838 103.602 507.938 98.7793C507.282 98.162 506.626 97.6221 505.893 97.1592C503.694 95.7702 503.347 92.6448 505.392 91.0244C515.346 83.1538 533.749 76.4023 553.349 76.4023C572.948 76.4024 587.956 80.9936 598.45 91.835C610.218 80.1833 636.454 64.9049 667.397 64.3262V64.2871ZM26.3976 2.78809C28.211 0.897617 31.3749 1.43716 32.4553 3.8291C35.6961 11.1211 42.1775 15.8282 47.0002 17.9502C55.2953 21.5768 66.4451 21.2683 81.2219 20.2266C89.4887 19.6498 97.9476 18.8822 98.0051 18.877L260.859 2.51758C269.694 1.6302 277.372 8.5754 277.372 17.4492V58.1523H277.41C277.41 75.5142 264.293 90.0597 247.008 91.7959L200.208 96.5029C198.318 96.696 196.852 98.278 196.852 100.207V293.733C196.852 313.024 182.268 329.19 163.093 331.119L112.319 336.251C103.445 337.177 95.7668 330.232 95.7668 321.319V111.164C95.7666 108.965 93.877 107.229 91.6779 107.46C86.7781 107.962 78.2126 108.849 70.1105 109.659C35.9659 113.093 20.1089 103.679 11.0422 92.6836C-1.45824 77.5596 -0.339897 57.3042 3.71112 41.9873C7.41497 27.9435 16.8679 12.8194 26.3976 2.78809ZM388.063 81.3789C408.511 81.3789 427.107 84.3118 442.501 88.0156C466.576 93.8415 478.267 104.297 478.267 119.961V261.749C478.267 278.763 480.466 288.486 485.365 293.309V293.271C486.021 293.888 486.677 294.428 487.41 294.891C489.609 296.28 489.957 299.405 487.912 301.025C477.997 308.896 459.593 315.647 439.955 315.647C420.317 315.647 405.347 311.056 394.815 300.215C383.047 311.867 356.811 327.145 325.868 327.724C296.546 328.264 267.88 315.84 249.091 294.505C213.75 254.418 223.588 203.374 227.446 188.675C236.668 153.604 260.705 123.201 293.345 105.261C326.062 87.2819 358.934 81.3789 388.063 81.3789ZM375.678 145.309C363.563 144.691 347.745 154.26 336.981 168.612C318.963 192.649 319.966 219.231 321.239 229.571C322.898 243.036 328.261 251.486 338.177 256.154C340.608 257.273 345.005 258.547 350.175 258.547C354.419 258.547 359.165 257.698 363.756 255.229C372.205 250.676 382.237 240.838 382.237 219.579V152.177C382.237 148.589 379.305 145.502 375.678 145.309ZM643.09 133.58C638.846 133.58 634.1 134.429 629.509 136.898C621.06 141.451 611.029 151.29 611.029 172.548V239.988C611.029 243.576 613.96 246.663 617.587 246.856C629.702 247.474 645.521 237.867 656.285 223.553V223.515C674.303 199.478 673.3 172.895 672.027 162.555C670.367 149.09 665.004 140.64 655.089 135.972C652.658 134.853 648.26 133.58 643.09 133.58Z"
-                            ></path></svg
-                        ></span>
-                      </div>
-                      <a class="flow-node flow-node--side" style="left: 766px; top: 24px" href="#publish">
-                        <span class="flow-tile flow-tile--sm"
-                          ><svg viewBox="0 0 256 256" width="32" height="32" fill="currentColor" aria-hidden="true">
-                            <path
-                              d="M101.85,191.14C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Zm122-144a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.4,27.07h0L88,108.7A8,8,0,0,1,76.67,97.39l26.56-26.57A4,4,0,0,0,100.41,64H74.35A15.9,15.9,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A16,16,0,0,0,192,181.65V155.59a4,4,0,0,0-6.83-2.82l-26.57,26.56a8,8,0,0,1-11.71-.42,8.2,8.2,0,0,1,.6-11.1l49.27-49.27h0C223.45,91.86,224.6,59.71,223.85,47.12Z"
-                            /></svg
-                        ></span>
-                        <span class="flow-label">游戏发布</span>
-                      </a>
-                      <a class="flow-node flow-node--side" style="left: 814px; top: 142px" href="#services">
-                        <span class="flow-tile flow-tile--sm"
-                          ><svg viewBox="0 0 256 256" width="32" height="32" fill="currentColor" aria-hidden="true">
-                            <path
-                              d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,120,47.65,76,128,32l80.35,44Zm8,99.64V133.83l80-43.78v85.76Z"
-                            /></svg
-                        ></span>
-                        <span class="flow-label">技术服务</span>
-                      </a>
-                      <a class="flow-node flow-node--side" style="left: 814px; top: 260px" href="#system">
-                        <span class="flow-tile flow-tile--sm"
-                          ><svg viewBox="0 0 256 256" width="32" height="32" fill="currentColor" aria-hidden="true">
-                            <path
-                              d="M247.44,173.75a.68.68,0,0,0,0-.14L231.05,89.44c0-.06,0-.12,0-.18A60.08,60.08,0,0,0,172,40H83.89a59.88,59.88,0,0,0-59,49.52L8.58,173.61a.68.68,0,0,0,0,.14,36,36,0,0,0,60.9,31.71l.35-.37L109.52,160h37l39.71,45.09c.11.13.23.25.35.37A36.08,36.08,0,0,0,212,216a36,36,0,0,0,35.43-42.25ZM104,112H96v8a8,8,0,0,1-16,0v-8H72a8,8,0,0,1,0-16h8V88a8,8,0,0,1,16,0v8h8a8,8,0,0,1,0,16Zm40-8a8,8,0,0,1,8-8h24a8,8,0,0,1,0,16H152A8,8,0,0,1,144,104Zm84.37,87.47a19.84,19.84,0,0,1-12.9,8.23A20.09,20.09,0,0,1,198,194.31L167.8,160H172a60,60,0,0,0,51-28.38l8.74,45A19.82,19.82,0,0,1,228.37,191.47Z"
-                            /></svg
-                        ></span>
-                        <span class="flow-label">商业化</span>
-                      </a>
-                      <a class="flow-node flow-node--side" style="left: 766px; top: 378px" href="#operate">
-                        <span class="flow-tile flow-tile--sm"
-                          ><svg viewBox="0 0 256 256" width="32" height="32" fill="currentColor" aria-hidden="true">
-                            <path
-                              d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM200,192H56a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v76.69l34.34-34.35a8,8,0,0,1,11.32,0L128,132.69,172.69,88H144a8,8,0,0,1,0-16h48a8,8,0,0,1,8,8v48a8,8,0,0,1-16,0V99.31l-50.34,50.35a8,8,0,0,1-11.32,0L104,131.31l-40,40V176H200a8,8,0,0,1,0,16Z"
-                            /></svg
-                        ></span>
-                        <span class="flow-label">运营增长</span>
-                      </a>
-                    </div>
+                    <FlowMap />
                   </div>
                   <div
                     class="browser__view"
@@ -1580,8 +1228,7 @@ onMounted(function () {
             <div class="copy">
               <h2>按你的<span>节奏，</span><br />把游戏带给玩家。</h2>
               <p>从预约、测试到正式上架，让 TapTap 玩家参与游戏的成长。资料、版本和后续更新都在开发者中心完成。</p>
-              <a class="btn btn--navy" :href="links.console">进入控制台</a>
-              <a class="btn btn--ghost" :href="links.docsTest">了解游戏测试</a>
+              <NavyPill :href="links.console">进入控制台</NavyPill>
             </div>
             <div class="rhythm__art">
               <figure class="hl-fig hl-fig--in">
@@ -1597,7 +1244,7 @@ onMounted(function () {
             </div>
           </div>
           <div class="rhythm__cols">
-            <a class="rhythm__col is-on" :href="links.console">
+            <a class="rhythm__col is-on" :href="links.docsCreateGame">
               <span class="rhythm__rail"
                 ><span class="rhythm__ico"
                   ><svg
@@ -1628,7 +1275,7 @@ onMounted(function () {
               <strong>发布与版本管理</strong>
               <p>在开发者中心管理游戏资料与版本，<br />完成首次上架和后续更新。</p>
               <span class="rhythm__more"
-                >进入控制台<svg
+                >了解游戏上架<svg
                   class="rhythm__arrow"
                   width="16"
                   height="16"
@@ -1716,7 +1363,7 @@ onMounted(function () {
               <strong>持续运营与增长</strong>
               <p>在 TapTap 社区分享进展、回应反馈，<br />让玩家持续了解你的游戏。</p>
               <span class="rhythm__more"
-                >查看运营指南<svg
+                >了解运营指南<svg
                   class="rhythm__arrow"
                   width="16"
                   height="16"
@@ -1806,8 +1453,7 @@ onMounted(function () {
             </a>
           </div>
           <div class="feats__actions">
-            <PillLink :href="links.docsSdk" tone="dark">全部服务文档</PillLink>
-            <PillLink :href="links.docs">进入文档</PillLink>
+            <NavyPill :href="links.docsSdk">查看全部服务文档</NavyPill>
           </div>
         </div>
       </section>
@@ -1920,14 +1566,7 @@ onMounted(function () {
               <p class="mod-kicker">MEET YOUR PLAYERS</p>
               <h2 class="mod-title"><span>倾听</span>玩家的声音，<br />找到下一步方向。</h2>
               <p class="growth-intro">把社区反馈与游戏数据结合起来，<br />为版本更新和持续运营提供依据。</p>
-              <button type="button" class="mod-ai" data-task="operate">
-                和 AI 一起安排下一步
-                <svg class="pico" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true">
-                  <path
-                    d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"
-                  />
-                </svg>
-              </button>
+              <NavyPill data-task="operate">和 AI 一起安排下一步</NavyPill>
             </div>
             <div class="growth-side">
               <div class="growth-list">
@@ -2001,7 +1640,10 @@ onMounted(function () {
       <section class="mod-show" id="showcase" data-showcase-active="heartopia" aria-labelledby="showcase-heading">
         <div class="wrap">
           <div class="sc-pocket">
-            <div class="sc-stack" id="scStack"></div>
+            <div class="sc-stage-row">
+              <div class="sc-stack" id="scStack"></div>
+              <div class="sc-picks" id="scPicks" aria-label="选择展示的游戏"></div>
+            </div>
             <div class="sc-base">
               <header class="show-head">
                 <div>
@@ -2202,5 +1844,14 @@ onMounted(function () {
         </footer>
       </div>
     </main>
+    <button
+      class="layout-switch"
+      :class="{ 'is-on': splitHero }"
+      type="button"
+      :aria-pressed="splitHero ? 'true' : 'false'"
+      @click="splitHero = !splitHero"
+    >
+      {{ splitHero ? '当前布局' : '新布局' }}
+    </button>
   </div>
 </template>

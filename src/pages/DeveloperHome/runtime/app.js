@@ -414,6 +414,10 @@ window.startDeveloperHome = function () {
     if (!autoStarted) return;
     autoTimer = window.setInterval(function () {
       if (autoPaused) return;
+      if (document.querySelector('.hero.hero--split')) {
+        if (currentPane !== 'manage') showPane('manage');
+        return;
+      }
       showPane(currentPane === 'enable' ? 'manage' : 'enable');
     }, 5000);
   }
@@ -461,23 +465,42 @@ window.startDeveloperHome = function () {
   var promptText = promptBox ? promptBox.textContent : '';
   var copyBtn = document.getElementById('copyPrompt');
   var copyStatus = document.getElementById('copyStatus');
+  var copyPlain = document.getElementById('copyPromptPlain');
+  var copyPlainLabel = copyPlain ? copyPlain.querySelector('.hero-copy__label') : null;
+  var copyPlainDefault = copyPlainLabel ? copyPlainLabel.textContent : '复制 Prompt';
   var copyTimer = 0;
   var tipTimer = 0;
+  var copyPlainTimer = 0;
+  function setPlainCopied(ok) {
+    if (!copyPlain) return;
+    window.clearTimeout(copyPlainTimer);
+    if (copyPlainLabel) copyPlainLabel.textContent = ok ? '已复制' : '复制失败';
+    if (ok) copyPlain.classList.add('is-copied');
+    else copyPlain.classList.remove('is-copied');
+    copyPlainTimer = window.setTimeout(function () {
+      copyPlain.classList.remove('is-copied');
+      if (copyPlainLabel) copyPlainLabel.textContent = copyPlainDefault;
+    }, 1600);
+  }
   var viewBtn = document.getElementById('viewPrompt');
   function copyPrompt() {
     function done(ok) {
-      if (!copyBtn) return;
+      if (!copyBtn && !copyPlain) return;
       window.clearTimeout(copyTimer);
       window.clearTimeout(tipTimer);
       if (!ok) {
-        copyBtn.classList.remove('is-copied');
-        copyBtn.classList.add('is-apart');
+        if (copyBtn) {
+          copyBtn.classList.remove('is-copied');
+          copyBtn.classList.add('is-apart');
+        }
         if (copyStatus) copyStatus.textContent = '复制失败';
+        setPlainCopied(false);
         return;
       }
       var apart = copyBtn.classList.contains('is-apart');
       copyBtn.classList.remove('is-apart');
       if (copyStatus) copyStatus.textContent = '已复制 Prompt';
+      setPlainCopied(true);
       if (apart) {
         copyBtn.classList.remove('is-copied');
         var wait = 420;
@@ -520,6 +543,7 @@ window.startDeveloperHome = function () {
     done(ok);
   }
   if (copyBtn) copyBtn.onclick = copyPrompt;
+  if (copyPlain) copyPlain.onclick = copyPrompt;
   var ideaBtns = document.querySelectorAll("[data-action='preview-idea']");
   var ib;
   for (ib = 0; ib < ideaBtns.length; ib++) {
@@ -666,6 +690,7 @@ window.startDeveloperHome = function () {
     }
   }
   bindWireLift();
+  window.bindDeveloperFlowLift = bindWireLift;
 
   function bindHeroWires() {
     var hero = document.querySelector('.hero');
@@ -792,12 +817,40 @@ window.startDeveloperHome = function () {
   bindHeroWires();
   var browserSlot = document.getElementById('browserSlot');
   var browserFrame = document.getElementById('browserFrame');
+  function layoutResRail() {
+    var rail = document.querySelector('.res-rail');
+    if (!rail) return;
+    var items = rail.getElementsByTagName('a');
+    var count = items.length;
+    if (count < 2) return;
+    var widths = [];
+    var total = 0;
+    var i;
+    for (i = 0; i < count; i++) {
+      widths.push(items[i].offsetWidth);
+      total += widths[i];
+    }
+    var avail = rail.clientWidth;
+    var minGap = 46;
+    var gaps = count - 1;
+    var gap = minGap;
+    var spread = total + minGap * gaps <= avail;
+    if (spread) gap = (avail - total) / gaps;
+    for (i = 0; i < count; i++) {
+      items[i].style.marginRight = spread && i === count - 1 ? '0px' : gap + 'px';
+    }
+    if (spread && items[count - 1].offsetTop !== items[0].offsetTop) {
+      for (i = 0; i < count; i++) items[i].style.marginRight = minGap + 'px';
+    }
+  }
+  layoutResRail();
+  window.addEventListener('resize', layoutResRail);
+
   function fitBrowser() {
     if (!browserSlot || !browserFrame) return;
     var avail = browserSlot.clientWidth;
     var design = 1160;
     var scale = avail / design;
-    if (scale > 1) scale = 1;
     browserFrame.style.webkitTransform = 'scale(' + scale + ')';
     browserFrame.style.transform = 'scale(' + scale + ')';
     browserSlot.style.height = Math.ceil(browserFrame.offsetHeight * scale) + 'px';
@@ -825,19 +878,6 @@ window.startDeveloperHome = function () {
         metricLabel: 'TapTap 上线两周下载量',
       },
       {
-        id: 'phigros',
-        title: 'Phigros',
-        icon: asset('case-icon-2.png'),
-        image: asset('case-2.webp'),
-        category: '手机游戏',
-        tag: '小团队长期经营',
-        description: '由大学生团队起步，在 TapTap 依靠玩家口碑持续更新。经过多年运营，游戏仍保持在热门榜前列。',
-        url: 'https://www.taptap.cn/app/165287',
-        metric: '37.7',
-        unit: '万+',
-        metricLabel: '上线 5 年后单周试玩用户数',
-      },
-      {
         id: 'terraria',
         title: '泰拉瑞亚',
         icon: asset('case-icon-3.png'),
@@ -849,6 +889,19 @@ window.startDeveloperHome = function () {
         metric: '476',
         unit: '万+',
         metricLabel: 'TapTap 累计售出份数',
+      },
+      {
+        id: 'phigros',
+        title: 'Phigros',
+        icon: asset('case-icon-2.png'),
+        image: asset('case-2.webp'),
+        category: '手机游戏',
+        tag: '小团队长期经营',
+        description: '由大学生团队起步，在 TapTap 依靠玩家口碑持续更新。经过多年运营，游戏仍保持在热门榜前列。',
+        url: 'https://www.taptap.cn/app/165287',
+        metric: '37.7',
+        unit: '万+',
+        metricLabel: '上线 5 年后单周试玩用户数',
       },
       {
         id: 'genshin',
@@ -908,6 +961,7 @@ window.startDeveloperHome = function () {
     ];
     var deck = showItems.slice(0, 6);
     var stack = document.getElementById('scStack');
+    var picks = document.getElementById('scPicks');
     var folder = document.getElementById('showcaseFolder');
     var head = 0;
     var busy = false;
@@ -960,18 +1014,72 @@ window.startDeveloperHome = function () {
       link.target = '_blank';
       link.rel = 'noopener';
       link.setAttribute('aria-label', '在 TapTap 查看' + item.title);
-      link.appendChild(document.createTextNode('在 TapTap 查看游戏 '));
+      link.appendChild(document.createTextNode('查看游戏'));
       link.innerHTML +=
-        '<svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg>';
-      copy.appendChild(meta);
+        '<svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z"/></svg>';
       copy.appendChild(title);
       copy.appendChild(desc);
       copy.appendChild(stat);
-      copy.appendChild(link);
+      var veil = make('div', 'sc-veil');
       stage.appendChild(bg);
       stage.appendChild(art);
       stage.appendChild(copy);
+      stage.appendChild(meta);
+      stage.appendChild(link);
+      stage.appendChild(veil);
       card.appendChild(stage);
+      var fixedShade = {
+        heartopia: '#4A6DA1',
+        phigros: '#153150',
+        terraria: '#4A2959',
+        genshin: '#1B506F',
+        yihuan: '#2C2D5A',
+      };
+      if (fixedShade[item.id]) {
+        var hex = fixedShade[item.id];
+        stage.style.setProperty(
+          '--sc-shade',
+          parseInt(hex.slice(1, 3), 16) + ', ' + parseInt(hex.slice(3, 5), 16) + ', ' + parseInt(hex.slice(5, 7), 16),
+        );
+        stage.style.setProperty('--sc-left', hex);
+      } else
+        (function (image, node) {
+          function readShade() {
+            try {
+              var canvas = document.createElement('canvas');
+              var sample = 16;
+              canvas.width = sample;
+              canvas.height = sample;
+              var ctx = canvas.getContext('2d');
+              ctx.drawImage(image, 0, 0, sample, sample);
+              var data = ctx.getImageData(0, 0, sample, sample).data;
+              var red = 0;
+              var green = 0;
+              var blue = 0;
+              var count = 0;
+              var p;
+              for (p = 0; p < data.length; p += 4) {
+                if (data[p + 3] < 24) continue;
+                red += data[p];
+                green += data[p + 1];
+                blue += data[p + 2];
+                count += 1;
+              }
+              if (!count) return;
+              var depth = 0.4;
+              var shadeRed = Math.round((red / count) * depth);
+              var shadeGreen = Math.round((green / count) * depth);
+              var shadeBlue = Math.round((blue / count) * depth);
+              node.style.setProperty('--sc-shade', shadeRed + ', ' + shadeGreen + ', ' + shadeBlue);
+              node.style.setProperty(
+                '--sc-left',
+                'rgba(' + shadeRed + ', ' + shadeGreen + ', ' + shadeBlue + ', 0.92)',
+              );
+            } catch (err) {}
+          }
+          if (image.complete && image.naturalWidth) readShade();
+          else image.addEventListener('load', readShade);
+        })(photo, stage);
       return card;
     }
     function setTransform(node, value) {
@@ -984,17 +1092,23 @@ window.startDeveloperHome = function () {
       node.style.webkitTransition = prefixed;
       node.style.transition = value;
     }
+    function stackIsVertical() {
+      return window.innerWidth < 960;
+    }
     function setOrigin(node, which) {
-      var value = which === 'center' ? '50% 50%' : '100% 50%';
+      var value = '50% 50%';
+      if (which !== 'center') value = stackIsVertical() ? '50% 100%' : '100% 50%';
       node.style.webkitTransformOrigin = value;
       node.style.transformOrigin = value;
     }
     function poseFor(slot) {
-      var w = stack.clientWidth || 889;
-      var step = 42;
+      var vertical = stackIsVertical();
+      var size = vertical ? stack.clientHeight || 500 : stack.clientWidth || 889;
+      var step = vertical ? 14 : 42;
       var scale = 1 - slot * 0.05;
-      var tx = -step * slot - w * (1 - scale);
-      return 'translate(' + tx + 'px,0) scale(' + scale + ')';
+      var shift = -step * slot - size * (1 - scale);
+      if (vertical) return 'translate(0,' + shift + 'px) scale(' + scale + ')';
+      return 'translate(' + shift + 'px,0) scale(' + scale + ')';
     }
     function folderPose() {
       var stackRect = stack.getBoundingClientRect();
@@ -1005,9 +1119,47 @@ window.startDeveloperHome = function () {
       return 'translate(' + dx + 'px,' + dy + 'px) scale(' + fit + ')';
     }
     function fitStack() {
-      var w = stack.clientWidth;
-      if (!w) return;
-      stack.style.height = Math.round((w * 9) / 16) + 'px';
+      var row = stack.parentNode;
+      if (!row) return;
+      var vertical = stackIsVertical();
+      var sidePeek = 126;
+      var gutter = 44;
+      var buttons = picks ? picks.getElementsByTagName('button') : [];
+      var n = buttons.length;
+      var showPicks = !vertical && n > 1;
+      if (picks) picks.style.display = showPicks ? '' : 'none';
+      row.style.paddingTop = vertical ? '42px' : '0px';
+      var rowW = row.clientWidth;
+      var stackW = rowW;
+      var size = 0;
+      if (showPicks) {
+        var factor = 1 + 3 / (8 * n);
+        var base = rowW - sidePeek - gutter - 64 / 3;
+        var estimate = (base * 9) / 16 / factor;
+        size = (2 * estimate) / (3 * n) + 64 / 3;
+        stackW = rowW - sidePeek - gutter - size;
+      }
+      if (stackW < 240) stackW = rowW;
+      var h = Math.round((stackW * 9) / 16);
+      stack.style.webkitFlex = '0 0 auto';
+      stack.style.flex = '0 0 auto';
+      stack.style.marginLeft = showPicks ? sidePeek + 'px' : '0px';
+      stack.style.width = Math.round(stackW) + 'px';
+      stack.style.height = h + 'px';
+      if (!showPicks) return;
+      var oldGap = (h - n * 64) / (n - 1);
+      if (oldGap < 0) oldGap = 0;
+      var gap = oldGap / 3;
+      size = (h - (n - 1) * gap) / n;
+      picks.style.width = size + 'px';
+      picks.style.height = h + 'px';
+      picks.style.marginLeft = gutter + 'px';
+      var bi;
+      for (bi = 0; bi < n; bi++) {
+        buttons[bi].style.width = size + 'px';
+        buttons[bi].style.height = size + 'px';
+        buttons[bi].style.marginBottom = bi === n - 1 ? '0px' : gap + 'px';
+      }
     }
     function updateMeta() {
       var item = deck[head];
@@ -1018,6 +1170,18 @@ window.startDeveloperHome = function () {
       if (total) total.textContent = showPad(deck.length);
       if (announce) announce.textContent = '正在展示：' + item.title;
       showRoot.setAttribute('data-showcase-active', item.id);
+      if (picks) {
+        var pickButtons = picks.getElementsByTagName('button');
+        var pi;
+        for (pi = 0; pi < pickButtons.length; pi++) {
+          var on = pi === head;
+          pickButtons[pi].className = on ? 'sc-pick is-on' : 'sc-pick';
+          pickButtons[pi].setAttribute('aria-pressed', on ? 'true' : 'false');
+          pickButtons[pi].style.borderColor = on
+            ? pickButtons[pi].getAttribute('data-tone') || '#d7dbe0'
+            : 'transparent';
+        }
+      }
     }
     function layout(animate, skipIndex) {
       var i, rel, node;
@@ -1031,7 +1195,9 @@ window.startDeveloperHome = function () {
           node.style.opacity = '1';
           node.style.zIndex = String(8 - rel);
           node.style.pointerEvents = rel === 0 ? 'auto' : 'none';
-          node.className = rel === 0 ? 'sc-card is-front' : 'sc-card';
+          node.className = rel === 0 ? 'sc-card is-front' : 'sc-card is-back';
+          var veilNode = node.getElementsByClassName('sc-veil')[0];
+          if (veilNode) veilNode.style.opacity = rel === 0 ? '0' : String(rel * 0.3);
           setTransform(node, poseFor(rel));
         } else {
           node.style.opacity = '0';
@@ -1110,10 +1276,72 @@ window.startDeveloperHome = function () {
         releaseFolderSoon();
       }, 580);
     }
+    function showAt(index) {
+      if (busy || index === head || index < 0 || index >= deck.length) return;
+      head = index;
+      layout(true, -1);
+      updateMeta();
+    }
     var di;
     for (di = 0; di < deck.length; di++) {
       nodes.push(buildCard(deck[di]));
       stack.appendChild(nodes[di]);
+      if (picks) {
+        var pick = make('button', di === 0 ? 'sc-pick is-on' : 'sc-pick');
+        pick.type = 'button';
+        pick.setAttribute('aria-label', deck[di].title);
+        pick.setAttribute('aria-pressed', di === 0 ? 'true' : 'false');
+        var icon = make('img');
+        icon.src = deck[di].icon;
+        icon.alt = '';
+        icon.width = 52;
+        icon.height = 52;
+        pick.appendChild(icon);
+        (function (image, button) {
+          function readTone() {
+            try {
+              var canvas = document.createElement('canvas');
+              var sample = 12;
+              canvas.width = sample;
+              canvas.height = sample;
+              var ctx = canvas.getContext('2d');
+              ctx.drawImage(image, 0, 0, sample, sample);
+              var data = ctx.getImageData(0, 0, sample, sample).data;
+              var red = 0;
+              var green = 0;
+              var blue = 0;
+              var count = 0;
+              var p;
+              for (p = 0; p < data.length; p += 4) {
+                if (data[p + 3] < 24) continue;
+                red += data[p];
+                green += data[p + 1];
+                blue += data[p + 2];
+                count += 1;
+              }
+              if (!count) return;
+              var color =
+                'rgb(' +
+                Math.round(red / count) +
+                ',' +
+                Math.round(green / count) +
+                ',' +
+                Math.round(blue / count) +
+                ')';
+              button.setAttribute('data-tone', color);
+              if (button.className.indexOf('is-on') !== -1) button.style.borderColor = color;
+            } catch (err) {}
+          }
+          if (image.complete && image.naturalWidth) readTone();
+          else image.onload = readTone;
+        })(icon, pick);
+        (function (index) {
+          pick.addEventListener('click', function () {
+            showAt(index);
+          });
+        })(di);
+        picks.appendChild(pick);
+      }
     }
     fitStack();
     layout(false, -1);
