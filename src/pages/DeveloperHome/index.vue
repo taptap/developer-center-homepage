@@ -4,6 +4,7 @@ import { fetchMe } from '@/api/me';
 import { LINKS } from '@/config/links';
 import { trackPageView } from '@/track/page-view';
 import { homeAssets } from './media';
+import PillLink from './PillLink.vue';
 import './lineart/kernel.js';
 import './lineart/host.js';
 import './lineart/bricks.js';
@@ -679,18 +680,21 @@ onMounted(function () {
           </div>
           <div class="hero__actions">
             <a class="btn btn--navy hero-btn" :href="links.console"
+              ><span class="hero-btn__main"
+                ><svg
+                  class="hero-ico"
+                  viewBox="0 0 256 256"
+                  width="22"
+                  height="22"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M227.85,46.89a20,20,0,0,0-18.74-18.74c-13.13-.77-46.65.42-74.48,28.24L131,60H74.36a19.83,19.83,0,0,0-14.14,5.86L25.87,100.19a20,20,0,0,0,11.35,33.95l37.14,5.18,42.32,42.32,5.19,37.18A19.88,19.88,0,0,0,135.34,235a20.13,20.13,0,0,0,6.37,1,19.9,19.9,0,0,0,14.1-5.87l34.34-34.35A19.85,19.85,0,0,0,196,181.64V125l3.6-3.59C227.43,93.54,228.62,60,227.85,46.89ZM76,84h31L75.75,115.28l-27.23-3.8ZM151.6,73.37A72.27,72.27,0,0,1,204,52a72.17,72.17,0,0,1-21.38,52.41L128,159,97,128ZM172,180l-27.49,27.49-3.8-27.23L172,149Zm-72,22c-8.71,11.85-26.19,26-60,26a12,12,0,0,1-12-12c0-33.84,14.12-51.32,26-60A12,12,0,1,1,68.18,175.3C62.3,179.63,55.51,187.8,53,203c15.21-2.51,23.37-9.3,27.7-15.18A12,12,0,1,1,100,202Z"
+                  /></svg
+                >发布游戏</span
               ><svg
-                class="hero-ico"
-                viewBox="0 0 256 256"
-                width="18"
-                height="18"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  d="M227.85,46.89a20,20,0,0,0-18.74-18.74c-13.13-.77-46.65.42-74.48,28.24L131,60H74.36a19.83,19.83,0,0,0-14.14,5.86L25.87,100.19a20,20,0,0,0,11.35,33.95l37.14,5.18,42.32,42.32,5.19,37.18A19.88,19.88,0,0,0,135.34,235a20.13,20.13,0,0,0,6.37,1,19.9,19.9,0,0,0,14.1-5.87l34.34-34.35A19.85,19.85,0,0,0,196,181.64V125l3.6-3.59C227.43,93.54,228.62,60,227.85,46.89ZM76,84h31L75.75,115.28l-27.23-3.8ZM151.6,73.37A72.27,72.27,0,0,1,204,52a72.17,72.17,0,0,1-21.38,52.41L128,159,97,128ZM172,180l-27.49,27.49-3.8-27.23L172,149Zm-72,22c-8.71,11.85-26.19,26-60,26a12,12,0,0,1-12-12c0-33.84,14.12-51.32,26-60A12,12,0,1,1,68.18,175.3C62.3,179.63,55.51,187.8,53,203c15.21-2.51,23.37-9.3,27.7-15.18A12,12,0,1,1,100,202Z"
-                /></svg
-              >发布游戏<svg
+                class="hero-btn__arrow"
                 viewBox="0 0 24 24"
                 width="16"
                 height="16"
@@ -1371,7 +1375,7 @@ onMounted(function () {
                         <div class="console__idcol">
                           <img class="console__face" :src="homeAssets['game-tile.png']" alt="" width="72" height="72" />
                           <div class="console__who">
-                            <strong>我的游戏</strong>
+                            <strong>你的游戏</strong>
                             <div class="console__status"><span class="console__live">已上线</span></div>
                           </div>
                         </div>
@@ -1802,20 +1806,8 @@ onMounted(function () {
             </a>
           </div>
           <div class="feats__actions">
-            <a class="btn btn--navy" :href="links.docsSdk"
-              >全部服务文档
-              <svg class="pico" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,0,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"
-                /></svg
-            ></a>
-            <a class="btn btn--ghost" :href="links.docs"
-              >进入文档
-              <svg class="pico" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,0,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"
-                /></svg
-            ></a>
+            <PillLink :href="links.docsSdk" tone="dark">全部服务文档</PillLink>
+            <PillLink :href="links.docs">进入文档</PillLink>
           </div>
         </div>
       </section>
@@ -2092,13 +2084,7 @@ onMounted(function () {
               <p class="mod-kicker">DEVELOPER RESOURCES</p>
               <h2 class="mod-title">开发者资源</h2>
             </div>
-            <a class="docs-enter" :href="links.docs"
-              >进入文档
-              <svg class="pico" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"
-                /></svg
-            ></a>
+            <PillLink :href="links.docs">进入文档</PillLink>
           </header>
           <div class="res-rail">
             <a :href="links.cli"
@@ -2107,72 +2093,48 @@ onMounted(function () {
                   d="M128,128a8,8,0,0,1-3,6.25l-40,32a8,8,0,1,1-10-12.5L107.19,128,75,102.25a8,8,0,1,1,10-12.5l40,32A8,8,0,0,1,128,128Zm48,24H136a8,8,0,0,0,0,16h40a8,8,0,0,0,0-16Zm56-96V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM216,200V56H40V200H216Z"
                 />
               </svg>
-              TapTap CLI · Agent 工具
-              <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                /></svg
-            ></a>
+              TapTap CLI · Agent 工具</a
+            >
             <a :href="links.makerMcp"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path
                   d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"
                 />
               </svg>
-              Maker CLI 与 MCP
-              <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                /></svg
-            ></a>
+              Maker CLI 与 MCP</a
+            >
             <a :href="links.docsSdk"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path
                   d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"
                 />
               </svg>
-              TapSDK
-              <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                /></svg
-            ></a>
+              TapSDK</a
+            >
             <a :href="links.miniMcp"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path
                   d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z"
                 />
               </svg>
-              H5 MCP
-              <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                /></svg
-            ></a>
+              H5 MCP</a
+            >
             <a :href="links.docsLlms" target="_blank" rel="noopener"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path
                   d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"
                 />
               </svg>
-              llms.txt
-              <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                /></svg
-            ></a>
+              llms.txt</a
+            >
             <a :href="links.forum" target="_blank" rel="noopener"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path
                   d="M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"
                 />
               </svg>
-              开发者论坛
-              <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                /></svg
-            ></a>
+              开发者论坛</a
+            >
           </div>
         </div>
       </section>
@@ -2180,7 +2142,7 @@ onMounted(function () {
         <section class="end">
           <div class="wrap">
             <p class="end-kicker">YOUR NEXT GAME STARTS HERE</p>
-            <h2>下一个好玩的想法，<br /><span>现在就开始。</span></h2>
+            <h2>下一个好玩的想法<br /><span>现在就开始</span></h2>
             <button type="button" class="end-copy" id="copyIdea">
               <svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true">
                 <path

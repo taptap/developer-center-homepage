@@ -1440,6 +1440,7 @@ section.feats .feats__actions {
 }
 section.feats .feats__actions .btn {
   min-width: 160px;
+  padding: 0 16px 0 32px;
 }
 section.feats .feats__actions .btn .pico {
   display: block;
@@ -1605,11 +1606,53 @@ section.feats .feats__actions .btn .pico {
 a.hero-btn svg {
   margin-left: 6px;
 }
+a.hero-btn {
+  position: relative;
+  overflow: hidden;
+}
+.hero-btn__main {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-transform: translateX(0);
+  transform: translateX(0);
+  -webkit-transition: -webkit-transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
 a.hero-btn .hero-ico {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   margin-left: 0;
   margin-right: 6px;
+}
+a.hero-btn .hero-btn__arrow {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0;
+  opacity: 0;
+  -webkit-transform: translateX(20px);
+  transform: translateX(20px);
+  -webkit-transition:
+    -webkit-transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.24s ease;
+  transition:
+    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.24s ease;
+}
+a.hero-btn:hover .hero-btn__main,
+a.hero-btn:focus .hero-btn__main {
+  -webkit-transform: translateX(-8px);
+  transform: translateX(-8px);
+}
+a.hero-btn:hover .hero-btn__arrow,
+a.hero-btn:focus .hero-btn__arrow {
+  opacity: 1;
+  -webkit-transform: translateX(0);
+  transform: translateX(0);
 }
 button.hero-btn svg {
   margin-right: 6px;
@@ -1651,12 +1694,12 @@ button.hero-btn svg {
   transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .plug:not(.is-apart) .plug__left {
-  -webkit-transform: translateX(20px);
-  transform: translateX(20px);
+  -webkit-transform: translateX(17px);
+  transform: translateX(17px);
 }
 .plug:not(.is-apart) .plug__right {
-  -webkit-transform: translateX(-20px);
-  transform: translateX(-20px);
+  -webkit-transform: translateX(-17px);
+  transform: translateX(-17px);
 }
 @media (hover: hover) {
   .plug.is-apart:hover .plug__left {
@@ -1670,14 +1713,14 @@ button.hero-btn svg {
 }
 .plug__socket,
 .plug__mask {
-  left: 152px;
+  left: 145px;
 }
 .plug__socket {
   z-index: 1;
   width: 120px;
 }
 .plug__pins {
-  left: 112px;
+  left: 111px;
   z-index: 2;
   width: 28px;
 }
@@ -1686,7 +1729,7 @@ button.hero-btn svg {
   width: 29px;
 }
 .plug__head {
-  left: 8px;
+  left: 11px;
   z-index: 4;
   width: 120px;
   overflow: hidden;
@@ -1835,13 +1878,13 @@ button.hero-btn svg {
 .plug__tip {
   position: absolute;
   left: 50%;
-  top: 100%;
+  bottom: 100%;
   z-index: 3;
-  margin-top: 8px;
+  margin-bottom: 8px;
   opacity: 0;
   pointer-events: none;
-  -webkit-transform: translateX(-50%) translateY(-6px);
-  transform: translateX(-50%) translateY(-6px);
+  -webkit-transform: translateX(-50%) translateY(6px);
+  transform: translateX(-50%) translateY(6px);
   -webkit-transition:
     opacity 0.16s linear,
     -webkit-transform 0s linear 0.16s;
@@ -1883,11 +1926,11 @@ button.hero-btn svg {
   content: '';
   position: absolute;
   left: 50%;
-  top: -4px;
+  bottom: -4px;
   margin-left: -4px;
-  border-width: 0 4px 4px;
+  border-width: 4px 4px 0;
   border-style: solid;
-  border-color: transparent transparent #00d9c5 transparent;
+  border-color: #00d9c5 transparent transparent transparent;
 }
 .plug__status {
   position: absolute;
@@ -1954,7 +1997,7 @@ button.hero-btn svg {
   }
 }
 .cap-row {
-  margin-top: 76px;
+  margin-top: 64px;
   padding: 0 8px;
   text-align: left;
 }
@@ -2448,6 +2491,12 @@ button.hero-btn svg {
 .rhythm .copy {
   text-align: left;
   padding-left: 0;
+}
+.rhythm .copy p {
+  margin-top: 22px;
+}
+.rhythm .copy .btn {
+  margin-top: 28px;
 }
 .rhythm__art {
   position: relative;
@@ -4726,7 +4775,7 @@ button.hero-btn svg {
   margin: 0;
 }
 .show-lead {
-  margin: 16px 0 0;
+  margin: 22px 0 0;
   color: #6b7280;
   font-size: 16px;
   line-height: 1.7;
@@ -4795,9 +4844,9 @@ button.hero-btn svg {
   left: 0;
   z-index: 1;
   border-radius: 0 14px 14px 14px;
-  background: #008e9a;
-  background: -webkit-linear-gradient(315deg, #00a89a, #0088a6 49%, #007896);
-  background: linear-gradient(135deg, #00a89a, #0088a6 49%, #007896);
+  background: #009eae;
+  background: -webkit-linear-gradient(315deg, #00b6a8, #009cb4 49%, #0090aa);
+  background: linear-gradient(135deg, #00b6a8, #009cb4 49%, #0090aa);
   -webkit-transform-origin: top center;
   transform-origin: top center;
   -webkit-transition: -webkit-box-shadow 0.3s ease;
@@ -4811,7 +4860,7 @@ button.hero-btn svg {
   width: 68px;
   height: 14px;
   border-radius: 14px 14px 0 0;
-  background: #00a89a;
+  background: #00b6a8;
 }
 .sc-folder__back:before {
   content: '';
@@ -4820,7 +4869,7 @@ button.hero-btn svg {
   left: 64px;
   width: 14px;
   height: 14px;
-  background: #00a89a;
+  background: #00b6a8;
   -webkit-clip-path: polygon(0 35%, 0% 100%, 50% 100%);
   clip-path: polygon(0 35%, 0% 100%, 50% 100%);
 }
@@ -4979,13 +5028,9 @@ button.hero-btn svg {
   -webkit-justify-content: space-between;
   justify-content: space-between;
 }
-.docs-enter {
-  color: #00a892;
-  font-size: 15px;
-  font-weight: 650;
-  white-space: nowrap;
+.docs-head .btn--ghost {
+  margin-left: 0;
 }
-.docs-enter:hover,
 .res-rail a:hover {
   color: #009e8a;
 }
@@ -4996,27 +5041,25 @@ button.hero-btn svg {
   align-items: center;
   -webkit-flex-wrap: wrap;
   flex-wrap: wrap;
-  -webkit-justify-content: space-between;
-  justify-content: space-between;
-  margin-top: 42px;
+  -webkit-justify-content: flex-start;
+  justify-content: flex-start;
+  margin-top: 30px;
 }
 .res-rail a {
   display: -webkit-inline-flex;
   display: inline-flex;
   -webkit-align-items: center;
   align-items: center;
-  margin: 12px 18px 0 0;
+  margin: 24px 46px 0 0;
   color: #3a4a52;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 650;
 }
 .res-rail a .pico {
+  width: 26px;
+  height: 26px;
   margin-right: 8px;
   color: #00c9b6;
-}
-.res-rail a .pico:last-child {
-  margin-right: 0;
-  margin-left: 4px;
 }
 #promptDialog {
   width: 560px;
@@ -5136,8 +5179,7 @@ button.hero-btn svg {
     margin-top: 12px;
     text-align: left;
   }
-  .docs-enter {
-    display: inline-block;
+  .docs-head .btn {
     margin-top: 12px;
   }
   .partnership a {
@@ -5174,24 +5216,43 @@ button.hero-btn svg {
   }
 }
 
+.mod-growth .mod-ai {
+  border-radius: 999px;
+}
 .growth-more {
   display: -webkit-flex;
   display: flex;
-  border-bottom: 1px solid #e3e6ea;
+  margin-top: 32px;
 }
 .growth-more a {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
   -webkit-flex: 1 1 0%;
   flex: 1 1 0%;
-  display: block;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  height: 56px;
   min-width: 0;
-  padding: 22px 8px 22px 0;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1px solid #d7dbe0;
+  -webkit-justify-content: center;
+  justify-content: center;
+  border-radius: 16px;
   color: #8b939c;
   font-size: 14px;
   font-weight: 650;
 }
+.growth-more a:last-child {
+  margin-right: 0;
+}
 .growth-more a:hover {
+  border-color: #00c9b6;
   color: #00c9b6;
 }
+
 .finale {
   background-color: #0e1931;
   background-image: -webkit-radial-gradient(50% 24%, ellipse, rgba(37, 134, 114, 0.34), transparent 58%);
@@ -5199,15 +5260,14 @@ button.hero-btn svg {
   color: #c9d7d3;
 }
 .finale .end {
-  padding: 200px 0 180px;
+  padding: 140px 0 120px;
   background: transparent;
   text-align: center;
   color: #fff;
 }
-.end-kicker {
-  margin: 0;
-  color: #8bb4a7;
-  font-size: 12px;
+.finale .end p.end-kicker {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -5221,7 +5281,7 @@ button.hero-btn svg {
   line-height: calc(1.28em + 8px);
 }
 .finale .end h2 span {
-  color: #69e3cd;
+  color: #00d9c5;
 }
 .end-copy {
   display: -webkit-inline-flex;
@@ -5232,8 +5292,8 @@ button.hero-btn svg {
   margin-top: 28px;
   padding: 0 22px;
   border: 0;
-  border-radius: 12px;
-  background: #69e3cd;
+  border-radius: 999px;
+  background: #00d9c5;
   color: #083b32;
   font-size: 16px;
   font-weight: 650;
@@ -5243,7 +5303,7 @@ button.hero-btn svg {
   margin-right: 8px;
 }
 .end-copy:hover {
-  background: #8aedd8;
+  background: #2adecd;
 }
 .finale .foot {
   padding: 28px 0 40px;
@@ -5271,12 +5331,16 @@ button.hero-btn svg {
   }
   .growth-more {
     display: block;
+    margin-top: 28px;
   }
   .growth-more a {
-    padding-right: 0;
+    margin-right: 0;
+    margin-bottom: 12px;
+  }
+  .growth-more a:last-child {
+    margin-bottom: 0;
   }
 }
-
 .foot__bar {
   display: -webkit-flex;
   display: flex;

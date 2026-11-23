@@ -406,14 +406,39 @@ window.startDeveloperHome = function () {
   }
   var autoTimer = 0;
   var autoPaused = false;
+  var autoStarted = false;
+  var browserSlot = document.getElementById('browserSlot');
   function armAuto() {
     window.clearInterval(autoTimer);
+    autoTimer = 0;
+    if (!autoStarted) return;
     autoTimer = window.setInterval(function () {
       if (autoPaused) return;
       showPane(currentPane === 'enable' ? 'manage' : 'enable');
     }, 5000);
   }
-  var browserSlot = document.getElementById('browserSlot');
+  function browserMid() {
+    if (!browserSlot || !browserSlot.getBoundingClientRect) return null;
+    var rect = browserSlot.getBoundingClientRect();
+    if (!rect || !rect.height) return null;
+    return rect.top + rect.height / 2;
+  }
+  var lastBrowserMid = browserMid();
+  function maybeStartAuto() {
+    if (autoStarted) return;
+    var mid = browserMid();
+    var viewH = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (mid === null || !viewH) return;
+    var center = viewH / 2;
+    var tolerance = viewH * 0.12;
+    if (tolerance < 72) tolerance = 72;
+    var inBand = Math.abs(mid - center) <= tolerance;
+    var crossed = lastBrowserMid !== null && (lastBrowserMid - center) * (mid - center) <= 0;
+    lastBrowserMid = mid;
+    if (!inBand && !crossed) return;
+    autoStarted = true;
+    armAuto();
+  }
   if (browserSlot) {
     browserSlot.onmouseenter = function () {
       autoPaused = true;
@@ -430,7 +455,7 @@ window.startDeveloperHome = function () {
       armAuto();
     });
   }
-  armAuto();
+  (document.querySelector('.home') || window).addEventListener('scroll', maybeStartAuto);
 
   var promptBox = document.getElementById('promptBox');
   var promptText = promptBox ? promptBox.textContent : '';
@@ -465,7 +490,7 @@ window.startDeveloperHome = function () {
         copyBtn.classList.remove('is-copied');
         copyBtn.classList.add('is-apart');
         if (copyStatus) copyStatus.textContent = '';
-      }, 1600);
+      }, 3600);
     }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(promptText).then(
@@ -776,6 +801,7 @@ window.startDeveloperHome = function () {
     browserFrame.style.webkitTransform = 'scale(' + scale + ')';
     browserFrame.style.transform = 'scale(' + scale + ')';
     browserSlot.style.height = Math.ceil(browserFrame.offsetHeight * scale) + 'px';
+    if (!autoStarted) lastBrowserMid = browserMid();
   }
   fitBrowser();
   window.addEventListener('resize', fitBrowser);
