@@ -542,8 +542,26 @@ window.startDeveloperHome = function () {
     ta.parentNode.removeChild(ta);
     done(ok);
   }
+  var copyStudio = document.getElementById('copyPromptStudio');
+  var copyStudioLabel = copyStudio ? copyStudio.querySelector('.studio-copy__label') : null;
+  var copyStudioDefault = copyStudioLabel ? copyStudioLabel.textContent : '';
+  var copyStudioTimer = 0;
+  function setStudioCopied(ok) {
+    if (!copyStudio || !copyStudioLabel) return;
+    window.clearTimeout(copyStudioTimer);
+    copyStudioLabel.textContent = ok ? '已复制 Prompt' : '复制失败';
+    copyStudioTimer = window.setTimeout(function () {
+      copyStudioLabel.textContent = copyStudioDefault;
+    }, 1600);
+  }
   if (copyBtn) copyBtn.onclick = copyPrompt;
   if (copyPlain) copyPlain.onclick = copyPrompt;
+  if (copyStudio) {
+    copyStudio.onclick = function () {
+      copyPrompt();
+      setStudioCopied(true);
+    };
+  }
   var ideaBtns = document.querySelectorAll("[data-action='preview-idea']");
   var ib;
   for (ib = 0; ib < ideaBtns.length; ib++) {
@@ -815,6 +833,185 @@ window.startDeveloperHome = function () {
     window.requestAnimationFrame(frame);
   }
   bindHeroWires();
+
+  function bindStudioWires() {
+    var hero = document.querySelector('.hero');
+    var svg = document.querySelector('.studio-wires');
+    if (!hero || !svg) return;
+    var leftPath = svg.querySelector("[data-studio-wire='left']");
+    var rightPath = svg.querySelector("[data-studio-wire='right']");
+    var downPath = svg.querySelector("[data-studio-wire='down']");
+    var leftBeam = svg.querySelector("[data-studio-beam='left']");
+    var rightBeam = svg.querySelector("[data-studio-beam='right']");
+    var downBeam = svg.querySelector("[data-studio-beam='down']");
+    var last = '';
+    function round(n) {
+      return Math.round(n * 10) / 10;
+    }
+    function local(rect, x, y) {
+      var heroRect = hero.getBoundingClientRect();
+      return { x: x - heroRect.left, y: y - heroRect.top };
+    }
+    function frame() {
+      if (!hero.classList.contains('hero--studio')) {
+        window.requestAnimationFrame(frame);
+        return;
+      }
+      var leftAnchor = document.querySelector("[data-wire-anchor='left']");
+      var rightAnchor = document.querySelector("[data-wire-anchor='right']");
+      var choices = document.querySelectorAll('.studio-choice');
+      var leftTile = choices[0] ? choices[0].querySelector('.studio-tile') : null;
+      var rightTile = choices[1] ? choices[1].querySelector('.studio-tile') : null;
+      var button = document.querySelector('.studio-launch');
+      if (!leftAnchor || !rightAnchor || !leftTile || !rightTile || !button) {
+        window.requestAnimationFrame(frame);
+        return;
+      }
+      var leftFrom = leftAnchor.getBoundingClientRect();
+      var rightFrom = rightAnchor.getBoundingClientRect();
+      var leftBox = leftTile.getBoundingClientRect();
+      var rightBox = rightTile.getBoundingClientRect();
+      var buttonBox = button.getBoundingClientRect();
+      var a = local(leftFrom, leftFrom.left, leftFrom.top + leftFrom.height / 2);
+      var b = local(leftBox, leftBox.left + leftBox.width / 2, leftBox.top + leftBox.height / 2);
+      var c = local(buttonBox, buttonBox.left + 18, buttonBox.top + buttonBox.height / 2);
+      var d = local(rightFrom, rightFrom.right, rightFrom.top + rightFrom.height / 2);
+      var e = local(rightBox, rightBox.left + rightBox.width / 2, rightBox.top + rightBox.height / 2);
+      var f = local(buttonBox, buttonBox.right - 18, buttonBox.top + buttonBox.height / 2);
+      var key = [a, b, c, d, e, f]
+        .map(function (pt) {
+          return round(pt.x) + ',' + round(pt.y);
+        })
+        .join('|');
+      if (key !== last) {
+        svg.setAttribute('viewBox', '0 0 ' + hero.clientWidth + ' ' + hero.clientHeight);
+        if (hero.classList.contains('hero--board')) {
+          var boardY = b.y;
+          var leftFig = document.querySelector('.hl-fig--left');
+          var rightFig = document.querySelector('.hl-fig--right');
+          var services = document.querySelector('.studio-services ul');
+          var leftEdge = leftFig ? leftFig.getBoundingClientRect() : leftFrom;
+          var rightEdge = rightFig ? rightFig.getBoundingClientRect() : rightFrom;
+          var tileMid = leftBox.top + leftBox.height / 2;
+          function inkX(fig, side) {
+            var svg = fig.querySelector('svg');
+            var ctm = svg.getScreenCTM();
+            var edge = side === 'right' ? -Infinity : Infinity;
+            var nodes = svg.querySelectorAll('path,ellipse,circle');
+            var i;
+            for (i = 0; i < nodes.length; i++) {
+              var node = nodes[i];
+              if (node.style.strokeWidth === '1.5') continue;
+              var b = node.getBBox();
+              if (!b.width && !b.height) continue;
+              var p1 = new DOMPoint(b.x, b.y).matrixTransform(ctm);
+              var p2 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(ctm);
+              var minX = Math.min(p1.x, p2.x);
+              var maxX = Math.max(p1.x, p2.x);
+              if (side === 'right' && maxX > edge) edge = maxX;
+              if (side === 'left' && minX < edge) edge = minX;
+            }
+            return edge;
+          }
+          var leftOuter = (leftFig ? inkX(leftFig, 'right') : leftEdge.right) + 14;
+          var rightOuter = (rightFig ? inkX(rightFig, 'left') : rightEdge.left) - 14;
+          var fromLeft = local(leftEdge, leftOuter, tileMid);
+          var toLeft = local(leftBox, leftBox.left, tileMid);
+          var fromRight = local(rightBox, rightBox.right, tileMid);
+          var toRight = local(rightEdge, rightOuter, tileMid);
+          leftPath.setAttribute(
+            'd',
+            'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
+          );
+          rightPath.setAttribute(
+            'd',
+            'M ' + round(fromRight.x) + ' ' + round(fromRight.y) + ' L ' + round(toRight.x) + ' ' + round(toRight.y),
+          );
+          if (leftBeam)
+            leftBeam.setAttribute(
+              'd',
+              'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
+            );
+          if (rightBeam)
+            rightBeam.setAttribute(
+              'd',
+              'M ' + round(toRight.x) + ' ' + round(toRight.y) + ' L ' + round(fromRight.x) + ' ' + round(fromRight.y),
+            );
+          if (downPath && services) {
+            var servicesBox = services.getBoundingClientRect();
+            var times = document.querySelector('.studio-times');
+            var timesBox = times ? times.getBoundingClientRect() : buttonBox;
+            var downFrom = local(timesBox, timesBox.left + timesBox.width / 2, timesBox.bottom + 20);
+            var downTo = local(servicesBox, servicesBox.left + servicesBox.width / 2, servicesBox.top);
+            downPath.setAttribute(
+              'd',
+              'M ' + round(downFrom.x) + ' ' + round(downFrom.y) + ' L ' + round(downTo.x) + ' ' + round(downTo.y),
+            );
+            if (downBeam)
+              downBeam.setAttribute(
+                'd',
+                'M ' + round(downFrom.x) + ' ' + round(downFrom.y) + ' L ' + round(downTo.x) + ' ' + round(downTo.y),
+              );
+          }
+        } else {
+          leftPath.setAttribute(
+            'd',
+            'M ' +
+              round(a.x) +
+              ' ' +
+              round(a.y) +
+              ' C ' +
+              round(a.x + (b.x - a.x) * 0.42) +
+              ' ' +
+              round(a.y + 46) +
+              ', ' +
+              round(b.x - 42) +
+              ' ' +
+              round(b.y) +
+              ', ' +
+              round(b.x) +
+              ' ' +
+              round(b.y) +
+              ' L ' +
+              round(c.x) +
+              ' ' +
+              round(c.y),
+          );
+          rightPath.setAttribute(
+            'd',
+            'M ' +
+              round(d.x) +
+              ' ' +
+              round(d.y) +
+              ' C ' +
+              round(d.x - (d.x - e.x) * 0.42) +
+              ' ' +
+              round(d.y + 46) +
+              ', ' +
+              round(e.x + 42) +
+              ' ' +
+              round(e.y) +
+              ', ' +
+              round(e.x) +
+              ' ' +
+              round(e.y) +
+              ' L ' +
+              round(f.x) +
+              ' ' +
+              round(f.y),
+          );
+          if (downPath) downPath.setAttribute('d', '');
+          if (leftBeam) leftBeam.setAttribute('d', '');
+          if (rightBeam) rightBeam.setAttribute('d', '');
+          if (downBeam) downBeam.setAttribute('d', '');
+        }
+        last = key;
+      }
+      window.requestAnimationFrame(frame);
+    }
+    window.requestAnimationFrame(frame);
+  }
+  bindStudioWires();
   var browserSlot = document.getElementById('browserSlot');
   var browserFrame = document.getElementById('browserFrame');
   function layoutResRail() {
@@ -1086,11 +1283,24 @@ window.startDeveloperHome = function () {
       node.style.webkitTransform = value;
       node.style.transform = value;
     }
-    function setTransition(node, animate) {
-      var value = animate ? 'transform .55s cubic-bezier(.22,.61,.36,1), opacity .45s ease' : 'none';
-      var prefixed = animate ? '-webkit-transform .55s cubic-bezier(.22,.61,.36,1), opacity .45s ease' : 'none';
+    var motionMs = 550;
+    var motionFastMs = 260;
+    function transitionValue(animate, ms) {
+      if (!animate) return 'none';
+      var duration = (typeof ms === 'number' ? ms : motionMs) / 1000;
+      var fade = Math.min(0.45, duration);
+      return 'transform ' + duration + 's cubic-bezier(.22,.61,.36,1), opacity ' + fade + 's ease';
+    }
+    function setTransition(node, animate, ms) {
+      var value = transitionValue(animate, ms);
+      var prefixed = value.replace('transform ', '-webkit-transform ');
       node.style.webkitTransition = prefixed;
       node.style.transition = value;
+    }
+    function liftStack(on) {
+      if (!stack || !stack.classList) return;
+      if (on) stack.classList.add('is-lifted');
+      else stack.classList.remove('is-lifted');
     }
     function stackIsVertical() {
       return window.innerWidth < 960;
@@ -1183,13 +1393,13 @@ window.startDeveloperHome = function () {
         }
       }
     }
-    function layout(animate, skipIndex) {
+    function layout(animate, skipIndex, ms) {
       var i, rel, node;
       for (i = 0; i < nodes.length; i++) {
         if (i === skipIndex) continue;
         node = nodes[i];
         rel = (i - head + deck.length) % deck.length;
-        setTransition(node, animate);
+        setTransition(node, animate, ms);
         setOrigin(node, 'right');
         if (rel < 4) {
           node.style.opacity = '1';
@@ -1229,43 +1439,51 @@ window.startDeveloperHome = function () {
         setFolderOpen(false);
       }, 2000);
     }
-    function fileFront() {
+    function fileFront(ms, done) {
       if (busy || !stack || !folder) return;
       busy = true;
+      liftStack(true);
+      stack.offsetWidth;
       holdFolderOpen();
+      var duration = typeof ms === 'number' ? ms : motionMs;
       var frontIndex = head;
       var front = nodes[frontIndex];
       front.className = 'sc-card';
       front.style.pointerEvents = 'none';
-      front.style.zIndex = '20';
+      front.style.zIndex = '30';
       setOrigin(front, 'center');
-      setTransition(front, true);
+      setTransition(front, true, duration);
       setTransform(front, folderPose());
       head = (head + 1) % deck.length;
-      layout(true, frontIndex);
+      layout(true, frontIndex, duration);
       updateMeta();
       window.setTimeout(function () {
         busy = false;
         layout(false, -1);
-        releaseFolderSoon();
-      }, 580);
+        if (done) done();
+        else {
+          liftStack(false);
+          releaseFolderSoon();
+        }
+      }, duration + 40);
     }
     function stepBack() {
       if (busy || !stack || !folder) return;
       busy = true;
+      liftStack(true);
       holdFolderOpen();
       var incoming = (head + deck.length - 1) % deck.length;
       var node = nodes[incoming];
       setTransition(node, false);
       setOrigin(node, 'center');
       node.style.opacity = '1';
-      node.style.zIndex = '20';
+      node.style.zIndex = '30';
       node.style.pointerEvents = 'none';
       setTransform(node, folderPose());
       node.offsetWidth;
       head = incoming;
-      layout(true, incoming);
-      setTransition(node, true);
+      layout(true, incoming, motionMs);
+      setTransition(node, true, motionMs);
       setTransform(node, poseFor(0));
       node.className = 'sc-card is-front';
       node.style.pointerEvents = 'auto';
@@ -1273,14 +1491,25 @@ window.startDeveloperHome = function () {
       window.setTimeout(function () {
         busy = false;
         layout(false, -1);
+        liftStack(false);
         releaseFolderSoon();
-      }, 580);
+      }, motionMs + 40);
     }
     function showAt(index) {
       if (busy || index === head || index < 0 || index >= deck.length) return;
-      head = index;
-      layout(true, -1);
-      updateMeta();
+      var steps = (index - head + deck.length) % deck.length;
+      var duration = steps > 1 ? motionFastMs : motionMs;
+      function next(left) {
+        if (left <= 0) {
+          liftStack(false);
+          releaseFolderSoon();
+          return;
+        }
+        fileFront(duration, function () {
+          next(left - 1);
+        });
+      }
+      next(steps);
     }
     var di;
     for (di = 0; di < deck.length; di++) {

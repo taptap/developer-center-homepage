@@ -19,11 +19,10 @@ const {
   tset,
   tval,
   tween,
-  unproj,
   disposer,
 } = HL;
 
-const JOX = -9.7,
+const JOX = -9.7 + 9.2,
   JOY = -3.24;
 const BX = 46.2,
   BY = 29,
@@ -38,8 +37,8 @@ const A = 10.4,
   TX = 29 + JOX - 1.62,
   TY = 4.2 + JOY - 1.62;
 const BALL = 26;
-const QX = 16 - 9.7 - 16.16 + 6.46 - 8.08 + 3.23,
-  QY = -24 - 16.16 - 16.16 + 6.46 - 8.08 + 3.23,
+const QX = 16 - 9.7 - 16.16 + 6.46 - 8.08 + 3.23 - 5 - 5.8 + 3.4,
+  QY = -24 - 16.16 - 16.16 + 6.46 - 8.08 + 3.23 - 8 + 6.67,
   QW = 38,
   QD = 38,
   QZ = 17.5;
@@ -124,6 +123,126 @@ function mount(ref) {
     dot.setAttribute('cy', at[1]);
   });
 
+  const padY = QY + QD;
+  const padS = 4.05,
+    padG = 1.45,
+    padD = 0.55,
+    padR = 0.72;
+  const padZ = QZ * 0.3;
+  const padX = QX + 11.4;
+  for (let i = 0; i < 3; i++) {
+    const x0 = padX + i * (padS + padG);
+    const back = rectXZ(padY - 0.04, x0, x0 + padS, padZ - padS / 2, padZ + padS / 2, padR);
+    const cap = rectXZ(padY + padD, x0, x0 + padS, padZ - padS / 2, padZ + padS / 2, padR);
+    const capP = flat(cap);
+    mk('path', { class: 'nf', d: poly(hull(capP.concat(flat(back)))) }, g);
+    mk('path', { class: 'nf', d: poly(capP) }, g);
+  }
+
+  const faceX = QX + QW;
+  const portY = QY + QD * 0.482;
+  const portZ = QZ * 0.565;
+  const usbD = 2.4;
+  const plugX = faceX + usbD;
+  const usbW = 8.4;
+  const usbH = 3.1;
+  const usbR = 1.9;
+  const usbBack = rectYZ(faceX - 0.15, portY - usbW, portY + usbW, portZ - usbH, portZ + usbH, usbR);
+  const usbFace = rectYZ(faceX + usbD, portY - usbW, portY + usbW, portZ - usbH, portZ + usbH, usbR);
+  const usbCap = flat(usbFace);
+  mk('path', { class: 'sil', d: poly(hull(usbCap.concat(flat(usbBack)))) }, g);
+  mk('path', { class: 'sil', d: poly(usbCap) }, g);
+  mk('path', { class: 'nf sil', d: ringOnX(plugX, portY, portZ, 1.35) }, g);
+
+  const joyEnd = P(JOX + BX * 0.96, JOY + BY * 0.12, BZ);
+  const wireRight = P(JOX + BX * 0.48, JOY + BY, BZ * 0.5);
+  HL.mk(
+    'circle',
+    { 'data-wire-anchor': 'right', cx: wireRight[0], cy: wireRight[1], r: '1.5', fill: 'none', stroke: 'none' },
+    g,
+  );
+  const cubeEnd = P(plugX, portY, portZ);
+  const figmaCable = [
+    [63, 1],
+    [63, 1],
+    [70.6209, 5.60096],
+    [84.5605, 14.3581],
+    [98.5, 23.1153],
+    [91, 31.587],
+    [77.9553, 39.1183],
+    [1, 82.5],
+  ];
+  const figmaStart = figmaCable[0];
+  const figmaEnd = figmaCable[7];
+  const figmaVx = figmaEnd[0] - figmaStart[0];
+  const figmaVy = figmaEnd[1] - figmaStart[1];
+  const cableVector = [joyEnd[0] - cubeEnd[0], joyEnd[1] - cubeEnd[1]];
+  const figmaLength = Math.sqrt(figmaVx * figmaVx + figmaVy * figmaVy);
+  const cableLength = Math.sqrt(cableVector[0] * cableVector[0] + cableVector[1] * cableVector[1]);
+  const cableScale = cableLength / figmaLength;
+  const cableAngle = Math.atan2(cableVector[1], cableVector[0]) - Math.atan2(figmaVy, figmaVx);
+  const cableCos = Math.cos(cableAngle);
+  const cableSin = Math.sin(cableAngle);
+  function cablePoint(x, y) {
+    const dx = (x - figmaStart[0]) * cableScale;
+    const dy = (y - figmaStart[1]) * cableScale;
+    return [
+      Math.round((cubeEnd[0] + dx * cableCos - dy * cableSin) * 100) / 100,
+      Math.round((cubeEnd[1] + dx * cableSin + dy * cableCos) * 100) / 100,
+    ];
+  }
+  const shortStretch = 1.325;
+  const mapped = figmaCable.map(function (pt, index) {
+    if (index === 0 || index === figmaCable.length - 1) {
+      return cablePoint(pt[0], pt[1]);
+    }
+    return cablePoint(
+      figmaStart[0] + (pt[0] - figmaStart[0]) * shortStretch,
+      figmaStart[1] + (pt[1] - figmaStart[1]) * shortStretch,
+    );
+  });
+  const junction = mapped[6];
+  const lineEnd = mapped[7];
+  const lineX = lineEnd[0] - junction[0];
+  const lineY = lineEnd[1] - junction[1];
+  const lineLen = Math.sqrt(lineX * lineX + lineY * lineY);
+  const handleX = junction[0] - mapped[5][0];
+  const handleY = junction[1] - mapped[5][1];
+  const handleLen = Math.sqrt(handleX * handleX + handleY * handleY) * 1.6;
+  mapped[5] = [
+    Math.round((junction[0] - (lineX / lineLen) * handleLen) * 100) / 100,
+    Math.round((junction[1] - (lineY / lineLen) * handleLen) * 100) / 100,
+  ];
+  function cablePair(point) {
+    return point[0] + ' ' + point[1];
+  }
+  const cable = mk(
+    'path',
+    {
+      d:
+        'M ' +
+        cablePair(mapped[0]) +
+        ' C ' +
+        cablePair(mapped[1]) +
+        ' ' +
+        cablePair(mapped[2]) +
+        ' ' +
+        cablePair(mapped[3]) +
+        ' C ' +
+        cablePair(mapped[4]) +
+        ' ' +
+        cablePair(mapped[5]) +
+        ' ' +
+        cablePair(mapped[6]) +
+        ' L ' +
+        cablePair(mapped[7]),
+    },
+    g,
+  );
+  cable.style.fill = 'none';
+  cable.style.stroke = '#A4A4AC';
+  cable.style.strokeWidth = '1.5';
+  cable.style.strokeLinecap = 'round';
   const base = slab(JOX, JOY, JOX + BX, JOY + BY, 5.6, 1.15, 12);
   put(solid(g), prism(P, front, base[0], base[1], 0, BZ));
   mark(shift(circ(OUTER, 32), JX, JY), BZ, 'nf');
@@ -289,19 +408,6 @@ function mount(ref) {
     }
     return pts;
   }
-  const sideX = JOX + BX;
-  const sideY = JOY + BY * 0.46;
-  const sideZ = BZ * 0.53;
-  mk('path', { class: 'nf sil', d: ringOnX(sideX, sideY, sideZ, 1.35) }, g);
-  const faceX = QX + QW;
-  const portY = QY + QD * 0.482;
-  const portZ = QZ * 0.565;
-  const usbW = 8.4,
-    usbH = 3.1,
-    usbR = 1.9,
-    usbD = 2.4;
-  const usbBack = rectYZ(faceX - 0.15, portY - usbW, portY + usbW, portZ - usbH, portZ + usbH, usbR);
-  const usbFace = rectYZ(faceX + usbD, portY - usbW, portY + usbW, portZ - usbH, portZ + usbH, usbR);
   function flat(ring) {
     return ring.map(function (q) {
       return P(q[0], q[1], q[2]);
@@ -327,115 +433,43 @@ function mount(ref) {
     }
     return pts;
   }
-  const usbCap = flat(usbFace);
-  mk('path', { class: 'sil', d: poly(hull(usbCap.concat(flat(usbBack)))) }, g);
-  mk('path', { class: 'sil', d: poly(usbCap) }, g);
-  const plugX = faceX + usbD;
-  mk('path', { class: 'nf sil', d: ringOnX(plugX, portY, portZ, 1.35) }, g);
-  const padY = QY + QD;
-  const padS = 4.05,
-    padG = 1.45,
-    padD = 0.55,
-    padR = 0.72;
-  const padZ = QZ * 0.46;
-  const padX = QX + 6.6;
-  for (let i = 0; i < 3; i++) {
-    const x0 = padX + i * (padS + padG);
-    const back = rectXZ(padY - 0.04, x0, x0 + padS, padZ - padS / 2, padZ + padS / 2, padR);
-    const cap = rectXZ(padY + padD, x0, x0 + padS, padZ - padS / 2, padZ + padS / 2, padR);
-    const capP = flat(cap);
-    mk('path', { class: 'nf', d: poly(hull(capP.concat(flat(back)))) }, g);
-    mk('path', { class: 'nf', d: poly(capP) }, g);
-  }
-  const joyEnd = P(sideX, sideY, sideZ);
-  const wireRight = P(JOX + BX * 0.9, JOY + BY, BZ * 0.42);
-  HL.mk(
-    'circle',
-    { 'data-wire-anchor': 'right', cx: wireRight[0], cy: wireRight[1], r: '1.5', fill: 'none', stroke: 'none' },
-    g,
-  );
-  mk('path', { class: 'nf sil', d: ringOnY(JOX + BX * 0.9, JOY + BY, BZ * 0.42, 1.35) }, g);
-  const cubeEnd = P(plugX, portY, portZ);
-  const src = [
-    [221.5, 32],
-    [314.777, 78.6385],
-    [335.743, 89.1215],
-    [336.254, 118.858],
-    [315.66, 130.055],
-    [157.316, 216.147],
-    [121.243, 235.76],
-    [77.8014, 236.245],
-    [41.3004, 217.442],
-    [22, 207.5],
-  ];
-  const va = src[0],
-    vb = src[9];
-  const vx = vb[0] - va[0],
-    vy = vb[1] - va[1];
-  const wx = joyEnd[0] - cubeEnd[0],
-    wy = joyEnd[1] - cubeEnd[1];
-  const lv = Math.sqrt(vx * vx + vy * vy),
-    lw = Math.sqrt(wx * wx + wy * wy);
-  const sc = lw / lv;
-  const cos = (vx * wx + vy * wy) / (lv * lw);
-  const sin = (vx * wy - vy * wx) / (lv * lw);
-  const mapped = src.map(function (pt) {
-    const dx = (pt[0] - va[0]) * sc,
-      dy = (pt[1] - va[1]) * sc;
-    return [cubeEnd[0] + dx * cos - dy * sin, cubeEnd[1] + dx * sin + dy * cos];
-  });
-  function num(v) {
-    return Math.round(v * 100) / 100;
-  }
-  function xy(pt) {
-    return num(pt[0]) + ' ' + num(pt[1]);
-  }
-  const cable = mk(
-    'path',
-    {
-      d:
-        'M' +
-        xy(mapped[0]) +
-        'L' +
-        xy(mapped[1]) +
-        'C' +
-        xy(mapped[2]) +
-        ' ' +
-        xy(mapped[3]) +
-        ' ' +
-        xy(mapped[4]) +
-        'L' +
-        xy(mapped[5]) +
-        'C' +
-        xy(mapped[6]) +
-        ' ' +
-        xy(mapped[7]) +
-        ' ' +
-        xy(mapped[8]) +
-        'L' +
-        xy(mapped[9]),
-    },
-    g,
-  );
-  cable.style.fill = 'none';
-  cable.style.stroke = '#A4A4AC';
-  cable.style.strokeWidth = '2.25';
-  cable.style.strokeLinecap = 'round';
 
+  let hovering = false;
+  let floatEpoch = 0;
+  let floatOn = true;
+  let resumeValue = null;
+  const cubeDrop = tween(0);
+  function sineLift(now) {
+    return Math.sin((now - floatEpoch) / 560) * 1.15;
+  }
+  function cubeLift(now) {
+    if (reducedMotion()) return hovering ? -1.15 : 0;
+    if (!floatOn) return tval(cubeDrop, now);
+    return sineLift(now);
+  }
   const board = register(stage, function (_dt, now) {
     drawKnob(yFront + (TY - yFront) * tval(slide, now));
     if (reducedMotion()) {
-      drawCube(0);
+      drawCube(hovering ? -1.15 : 0);
       return !tdone(slide, now);
     }
-    drawCube(Math.sin(now / 560) * 1.15);
-    return true;
+    if (resumeValue !== null && !hovering) {
+      const held = resumeValue;
+      resumeValue = null;
+      const unit = Math.max(-1, Math.min(1, held / 1.15));
+      floatEpoch = now - Math.asin(unit) * 560;
+      floatOn = true;
+    }
+    if (floatOn) {
+      drawCube(sineLift(now));
+      return true;
+    }
+    drawCube(tval(cubeDrop, now));
+    return !tdone(cubeDrop, now) || !tdone(slide, now);
   });
   bag.add(board.unregister);
 
-  let overKnob = false,
-    overCube = false,
-    lit = false;
+  let lit = false;
   function paint() {
     greens.forEach(function (el) {
       el.style.fill = lit ? GREEN : '';
@@ -445,47 +479,41 @@ function mount(ref) {
     });
     knob.sil.classList.toggle('hi', lit);
     cable.style.stroke = lit ? '#00D9C5' : '#A4A4AC';
-    read.textContent = lit ? (overCube ? '魔方' : '开关') : 'rest';
+    read.textContent = lit ? '亮' : 'rest';
   }
-  function setLit(on) {
-    if (on === lit) {
-      paint();
-      return;
+  function setHover(on) {
+    if (on === hovering) return;
+    const now = performance.now();
+    if (on) {
+      const from = cubeLift(now);
+      hovering = true;
+      floatOn = false;
+      resumeValue = null;
+      cubeDrop.from = from;
+      cubeDrop.to = -1.15;
+      cubeDrop.t0 = now;
+    } else if (reducedMotion()) {
+      hovering = false;
+      floatOn = true;
+      resumeValue = null;
+    } else {
+      resumeValue = cubeLift(now);
+      hovering = false;
     }
     lit = on;
-    tset(slide, on ? 1 : 0, performance.now(), 0);
+    tset(slide, on ? 1 : 0, now, 0);
     paint();
     board.wake();
   }
-  function chooseKnob(on) {
-    if (on === overKnob) return;
-    overKnob = on;
-    setLit(overKnob || overCube);
-  }
-  function chooseCube(on) {
-    if (on === overCube) return;
-    overCube = on;
-    setLit(overKnob || overCube);
-  }
-  const cubeHit = P(pcx, pcy, cubeRest + CS / 2);
-  function hitCube(p) {
-    const dx = p[0] - cubeHit[0],
-      dy = p[1] - cubeHit[1];
-    return dx * dx + dy * dy < 64 * 64;
-  }
-  function hitKnob(p) {
-    const w = unproj(C, p[0], p[1], cap);
-    return w[0] >= TX - 1.4 && w[0] <= TX + A + 1.4 && w[1] >= TY - 1.4 && w[1] <= TY + A * 2 + 1.4;
-  }
   bag.add(
     pointer(stage, {
-      move: function (p) {
-        chooseCube(hitCube(p));
-        chooseKnob(hitKnob(p));
+      move: function (_p, e) {
+        if (e && e.pointerType === 'ghost') return;
+        setHover(true);
       },
-      leave: function () {
-        chooseCube(false);
-        chooseKnob(false);
+      leave: function (e) {
+        if (e && e.pointerType === 'ghost') return;
+        setHover(false);
       },
     }),
   );

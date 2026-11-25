@@ -14,6 +14,7 @@ const {
   tset,
   tval,
   tween,
+  reducedMotion,
   disposer,
 } = HL;
 
@@ -253,102 +254,73 @@ function mount(ref, value) {
   }
   HL.mk('path', { class: 'nf sil', d: ringOnX(wireX, wireY, wireZ, 1.5) }, g);
 
+  let hovering = false;
+  let settling = false;
+  const robotDown = tween(lift);
+  const tapDown = tween(tapLift);
+  let floatEpoch = 0;
+  function floatAt(now, base, phase, tw) {
+    if (hovering || settling) return tval(tw, now);
+    if (reducedMotion()) return base;
+    return base + Math.sin((now - floatEpoch) / 560 + phase) * 1.15;
+  }
+  function paint(lit) {
+    figBody.classList.toggle('hi', lit);
+    figTop.classList.toggle('hi', lit);
+    rider.body.sil.classList.toggle('hi', lit);
+    cap.sil.classList.toggle('hi', lit);
+    eyeA.style.fill = lit ? 'rgba(0, 217, 197, 0.5)' : 'none';
+    eyeB.style.fill = lit ? 'rgba(0, 217, 197, 0.5)' : 'none';
+    for (let i = 0; i < tapParts.length; i++) {
+      tapParts[i].style.fill = lit ? 'rgba(0, 217, 197, 0.5)' : '#9D9DA5';
+      tapParts[i].style.fillOpacity = lit ? '1' : '0.3';
+    }
+  }
   const board = register(stage, function (_dt, now) {
-    const riderZ = tval(rise[1], now);
-    const seat = H + riderZ;
+    if (settling && tdone(robotDown, now) && tdone(tapDown, now)) {
+      settling = false;
+      floatEpoch = now;
+    }
+    const robotZ = floatAt(now, lift, 0, robotDown);
+    const tapZ = floatAt(now, tapLift, Math.PI, tapDown);
+    const seat = H + robotZ;
     draw(base, 0);
     draw(rider, seat);
     drawBtns(seat + H);
     drawMonitor(seat + H + STUD);
-    const capZ = tval(rise[2], now);
     draw(loose, 0);
-    drawCap(H + STUD + capZ);
-    const lit = riderZ < 0.35;
-    figBody.classList.toggle('hi', lit);
-    figTop.classList.toggle('hi', lit);
-    rider.body.sil.classList.toggle('hi', lit);
-    cap.sil.classList.toggle('hi', capZ > 0.2);
-    const linked = lit;
-    eyeA.style.fill = linked ? 'rgba(0, 217, 197, 0.5)' : 'none';
-    eyeB.style.fill = linked ? 'rgba(0, 217, 197, 0.5)' : 'none';
-    for (let i = 0; i < tapParts.length; i++) {
-      tapParts[i].style.fill = linked ? 'rgba(0, 217, 197, 0.5)' : '#9D9DA5';
-      tapParts[i].style.fillOpacity = linked ? '1' : '0.3';
-    }
-    return !tdone(rise[1], now) || !tdone(rise[2], now);
+    drawCap(H + STUD + tapZ);
+    paint(hovering);
+    if (reducedMotion()) return hovering && (!tdone(robotDown, now) || !tdone(tapDown, now));
+    return true;
   });
   bag.add(board.unregister);
 
-  const heads = [project(P, P, H), project(3 * P, P, 2 * H), project(FX + P, FY + P, H)];
-  function hit(p) {
-    const reach = [0, 78, 46];
-    let best = -1,
-      bestD = 1e9;
-    for (let i = 1; i < heads.length; i++) {
-      const dx = p[0] - heads[i][0],
-        dy = p[1] - heads[i][1],
-        d2 = dx * dx + dy * dy;
-      const lim = reach[i] * reach[i];
-      if (d2 < lim && d2 < bestD) {
-        bestD = d2;
-        best = i;
-      }
-    }
-    return best;
-  }
-
-  let act = -1;
-  let hoverDesk = false;
-  let autoHold = false;
-  function syncDesk(now) {
-    tset(rise[1], hoverDesk || autoHold ? 0 : lift, now, 0);
+  function setHover(on) {
+    if (on === hovering) return;
+    const now = performance.now();
+    const robotNow = floatAt(now, lift, 0, robotDown);
+    const tapNow = floatAt(now, tapLift, Math.PI, tapDown);
+    hovering = on;
+    settling = !on;
+    robotDown.from = robotNow;
+    robotDown.to = on ? 0 : lift;
+    robotDown.t0 = now;
+    tapDown.from = tapNow;
+    tapDown.to = on ? 0 : tapLift;
+    tapDown.t0 = now;
+    paint(on);
     board.wake();
   }
-  function choose(a) {
-    const next = a === 2 ? 2 : -1;
-    const overDesk = a === 1;
-    if (next === act && overDesk === hoverDesk) return;
-    const now = performance.now();
-    act = next;
-    hoverDesk = overDesk;
-    tset(rise[2], next === 2 ? tapLift : 0, now, 0);
-    syncDesk(now);
-    read.textContent = next === 2 ? '03' : overDesk ? '02' : 'rest';
-  }
-  const waits = [];
-  function later(ms, fn) {
-    const id = window.setTimeout(fn, ms);
-    waits.push(id);
-  }
-  function cycle() {
-    later(6000, function () {
-      if (hoverDesk) {
-        cycle();
-        return;
-      }
-      autoHold = true;
-      syncDesk(performance.now());
-      later(4700, function () {
-        autoHold = false;
-        syncDesk(performance.now());
-        cycle();
-      });
-    });
-  }
-  cycle();
-  bag.add(function () {
-    for (let i = 0; i < waits.length; i++) window.clearTimeout(waits[i]);
-  });
-
   bag.add(
     pointer(stage, {
-      move: function (p, e) {
+      move: function (_p, e) {
         if (e && e.pointerType === 'ghost') return;
-        choose(hit(p));
+        setHover(true);
       },
       leave: function (e) {
         if (e && e.pointerType === 'ghost') return;
-        choose(-1);
+        setHover(false);
       },
     }),
   );
@@ -360,11 +332,7 @@ function mount(ref, value) {
     set: function (v) {
       lift = v;
       tapLift = Math.max(0, lift - 4);
-      const now = performance.now();
-      if (!(hoverDesk || autoHold)) tset(rise[1], lift, now, 0);
-      if (act === 2) tset(rise[2], tapLift, now, 0);
-      if (act < 0 && (hoverDesk || timerDown)) return;
-      board.wake();
+      if (!hovering) board.wake();
     },
     destroy: bag.dispose,
   };
