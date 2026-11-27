@@ -7958,6 +7958,7 @@ button.hero-btn svg {
 }
 .mod-show--flow {
   overflow-x: hidden;
+  padding-bottom: 64px;
 }
 .mod-show--flow .sc-pocket {
   display: -webkit-flex;
@@ -8027,6 +8028,8 @@ button.hero-btn svg {
   left: 50%;
   bottom: 220px;
   max-width: none;
+  -webkit-transform: translateY(-20px);
+  transform: translateY(-20px);
 }
 .sc-wash,
 .sc-plate {

@@ -1914,6 +1914,7 @@ window.startDeveloperHome = function () {
       if (folderCloseTimer) window.clearTimeout(folderCloseTimer);
       folderCloseTimer = window.setTimeout(function () {
         folderCloseTimer = 0;
+        if (stackHovering) return;
         setFolderOpen(false);
       }, 2000);
     }
@@ -1993,9 +1994,9 @@ window.startDeveloperHome = function () {
       setWashInstant(front, 0, rgbText(plateColor(toRgb, 1)));
       setInfoOpacity(front, 1, false);
       setPlateMotion(farPlate, false);
-      farPlate.style.opacity = '1';
+      farPlate.style.opacity = '0';
       farPlate.style.zIndex = '4';
-      farPlate.style.backgroundColor = nearPlate.style.backgroundColor || rgbText(plateColor(toRgb, 1));
+      farPlate.style.backgroundColor = rgbText(plateColor(toRgb, 1));
       setOrigin(farPlate, 'right');
       setTransform(farPlate, poseFor(1));
       incoming.offsetWidth;
@@ -2019,11 +2020,6 @@ window.startDeveloperHome = function () {
       midPlate.style.backgroundColor = rgbText(plateColor(toRgb, 3));
       setOrigin(midPlate, 'right');
       setTransform(midPlate, poseFor(3));
-      setPlateMotion(farPlate, true, duration);
-      farPlate.style.zIndex = '4';
-      farPlate.style.backgroundColor = rgbText(plateColor(toRgb, 1));
-      setOrigin(farPlate, 'right');
-      setTransform(farPlate, poseFor(1));
       flowPlates = [farPlate, nearPlate, midPlate];
       head = incomingIndex;
       updateMeta();
@@ -2034,6 +2030,8 @@ window.startDeveloperHome = function () {
         incoming.style.pointerEvents = 'auto';
         setInfoOpacity(incoming, '', false);
         setWashInstant(incoming, 0);
+        setPlateMotion(farPlate, false);
+        farPlate.style.opacity = '1';
         setInfoOpacity(front, '', false);
         setWashInstant(front, 0);
         layout(false, -1);
@@ -2231,6 +2229,18 @@ window.startDeveloperHome = function () {
       window.setTimeout(function () {
         loadDeferredCovers(stack);
       }, 1);
+    var stackHovering = false;
+    stack.addEventListener('mouseenter', function () {
+      if (!showcaseFlows()) return;
+      stackHovering = true;
+      setFolderOpen(true);
+    });
+    stack.addEventListener('mouseleave', function () {
+      if (!showcaseFlows()) return;
+      stackHovering = false;
+      if (folderCloseTimer) return;
+      setFolderOpen(false);
+    });
     stack.addEventListener('click', function (event) {
       var node = event.target;
       if (node.closest && node.closest('a')) return;
