@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { fetchMe } from '@/api/me';
 import { LINKS } from '@/config/links';
 import { trackPageView } from '@/track/page-view';
 import FlowMap from './FlowMap.vue';
 import { homeAssets } from './media';
 import NavyPill from './NavyPill.vue';
-import PillLink from './PillLink.vue';
 import './lineart/kernel.js';
 import './lineart/host.js';
 import './lineart/bricks.js';
@@ -23,7 +22,13 @@ const links = LINKS;
 const loggedIn = ref(false);
 const userAvatar = ref('');
 const userName = ref('');
-const heroLayout = ref(1);
+const heroLayout = ref(5);
+const boardLayout = computed(function () {
+  return heroLayout.value === 4 || heroLayout.value === 5;
+});
+const nightLayout = computed(function () {
+  return heroLayout.value === 5;
+});
 const splitHero = computed(function () {
   return heroLayout.value === 2;
 });
@@ -86,15 +91,193 @@ watch(splitHero, function () {
     if (host.bindDeveloperFlowLift) host.bindDeveloperFlowLift();
   });
 });
+
+const deckCopyLabel = ref('复制 Prompt 指令');
+const deckCopied = ref(false);
+let deckCopyTimer = 0;
+let deckToastTimer = 0;
+let deckToastHideTimer = 0;
+
+function deckPromptText() {
+  return '查阅 ' + links.llmsPrompt + '，根据我的想法或现有项目，帮我继续游戏开发与发布';
+}
+function showDeckToast() {
+  const copyToast = document.getElementById('copyToast');
+  if (!copyToast) return;
+  window.clearTimeout(deckToastTimer);
+  window.clearTimeout(deckToastHideTimer);
+  copyToast.classList.remove('is-in');
+  copyToast.classList.remove('is-out');
+  void copyToast.offsetWidth;
+  copyToast.classList.add('is-in');
+  deckToastTimer = window.setTimeout(function () {
+    copyToast.classList.remove('is-in');
+    copyToast.classList.add('is-out');
+    deckToastHideTimer = window.setTimeout(function () {
+      copyToast.classList.remove('is-out');
+    }, 320);
+  }, 2420);
+}
+function markDeckCopied(ok) {
+  window.clearTimeout(deckCopyTimer);
+  var night = !!document.querySelector('.hero--night');
+  deckCopied.value = !!ok;
+  if (night) deckCopyLabel.value = ok ? '复制 Prompt 指令' : '复制失败';
+  else deckCopyLabel.value = ok ? '已复制' : '复制失败';
+  deckCopyTimer = window.setTimeout(
+    function () {
+      deckCopied.value = false;
+      deckCopyLabel.value = '复制 Prompt 指令';
+    },
+    night ? 3000 : 1600,
+  );
+}
+
+var deckSectionIds = ['publish', 'services', 'system', 'operate', 'showcase'];
+function deckChipItem(node, root) {
+  while (node && node !== root) {
+    if (node.tagName === 'LI') return node;
+    node = node.parentNode;
+  }
+  return null;
+}
+function scrollDeckChip(event) {
+  if (!document.querySelector('.hero--night')) return;
+  var item = deckChipItem(event.target, event.currentTarget);
+  if (!item) return;
+  var nodes = event.currentTarget.children;
+  var visible: Element[] = [];
+  var i;
+  for (i = 0; i < nodes.length; i++) {
+    if (window.getComputedStyle(nodes[i]).display === 'none') continue;
+    visible.push(nodes[i]);
+  }
+  visible.sort(function (a, b) {
+    return a.getBoundingClientRect().left - b.getBoundingClientRect().left;
+  });
+  var index = -1;
+  for (i = 0; i < visible.length; i++) if (visible[i] === item) index = i;
+  var id = deckSectionIds[index];
+  var home = document.querySelector('.home');
+  var target = id ? document.getElementById(id) : null;
+  if (!home || !target) return;
+  var top = home.scrollTop + target.getBoundingClientRect().top - home.getBoundingClientRect().top;
+  var mast = document.getElementById('mast');
+  if (mast) top = top - mast.offsetHeight - 12;
+  if (top < 0) top = 0;
+  if (typeof home.scrollTo === 'function') home.scrollTo({ top: top, behavior: 'smooth' });
+  else home.scrollTop = top;
+}
+function onDeckChipKey(event) {
+  var key = event.keyCode || event.which;
+  if (key !== 13 && key !== 32) return;
+  event.preventDefault();
+  scrollDeckChip(event);
+}
+function copyDeckPrompt() {
+  const textToCopy = deckPromptText();
+  function finish(ok) {
+    markDeckCopied(ok);
+    if (ok && !document.querySelector('.hero--night')) showDeckToast();
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(textToCopy).then(
+      function () {
+        finish(true);
+      },
+      function () {
+        finish(false);
+      },
+    );
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = textToCopy;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '0';
+  ta.style.top = '0';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (err) {
+    ok = false;
+  }
+  if (ta.parentNode) ta.parentNode.removeChild(ta);
+  finish(ok);
+}
+function fitDeckTools() {
+  var bar = document.getElementById('promptDeckBar');
+  var tools = document.getElementById('promptDeckTools');
+  if (!bar || !tools) return;
+  var actions = bar.getElementsByClassName('prompt-deck__actions')[0] as HTMLElement | undefined;
+  var icons = tools.getElementsByTagName('svg');
+  var i;
+  for (i = 0; i < icons.length; i++) icons[i].style.display = '';
+  var guard = 0;
+  while (guard < icons.length) {
+    var used = tools.offsetWidth + (actions ? actions.offsetWidth : 0);
+    if (used <= bar.clientWidth + 1) break;
+    var hide = -1;
+    for (i = icons.length - 1; i >= 0; i--) {
+      if (icons[i].style.display !== 'none') {
+        hide = i;
+        break;
+      }
+    }
+    if (hide < 0) break;
+    icons[hide].style.display = 'none';
+    guard = guard + 1;
+  }
+}
+onMounted(function () {
+  if (window.__PRERENDER_INJECTED) return;
+  fitDeckTools();
+  window.addEventListener('resize', fitDeckTools);
+});
+watch(heroLayout, function () {
+  void nextTick(function () {
+    fitDeckTools();
+    var host = window as Window & {
+      refreshDeveloperBrowser?: () => void;
+      refitDeveloperShowcase?: () => void;
+    };
+    function refreshBrowser() {
+      if (host.refreshDeveloperBrowser) host.refreshDeveloperBrowser();
+    }
+    if (host.refitDeveloperShowcase) host.refitDeveloperShowcase();
+    if (window.requestAnimationFrame) window.requestAnimationFrame(refreshBrowser);
+    else refreshBrowser();
+  });
+});
+onBeforeUnmount(function () {
+  window.removeEventListener('resize', fitDeckTools);
+  window.clearTimeout(deckCopyTimer);
+  window.clearTimeout(deckToastTimer);
+  window.clearTimeout(deckToastHideTimer);
+});
 </script>
+
 <template>
-  <div class="dc">
-    <a class="skip" href="#main">跳到主要内容</a>
+  <div class="dc" :class="{ 'dc--night': nightLayout }">
     <header class="mast" id="mast">
       <div class="mast__fade" aria-hidden="true"></div>
       <div class="wrap mast__inner">
         <a class="brand" href="#top" aria-label="TapTap 开发者服务首页"
-          ><img :src="homeAssets['logo-taptap.svg']" alt="TapTap 开发者服务" width="172" height="21"
+          ><img
+            class="brand__logo brand__logo--day"
+            :src="homeAssets['logo-taptap.svg']"
+            alt="TapTap 开发者服务"
+            width="172"
+            height="21" /><img
+            class="brand__logo brand__logo--night"
+            :src="homeAssets['logo-taptap-on-dark.svg']"
+            alt=""
+            width="172"
+            height="21"
         /></a>
         <nav class="nav" id="nav" aria-label="主导航">
           <div class="nav-group">
@@ -133,6 +316,7 @@ watch(splitHero, function () {
           <a class="nav-trigger docs-direct" :href="links.docs">文档中心</a>
         </nav>
         <div class="tools">
+          <a class="btn btn--navy" :href="links.console">进入控制台</a>
           <a
             id="account"
             class="account"
@@ -153,9 +337,7 @@ watch(splitHero, function () {
               width="36"
               height="36"
             /><span v-else-if="loggedIn" class="account__mono">{{ userInitial }}</span>
-            <span v-else class="account__label">登录</span>
           </a>
-          <a class="btn btn--navy" :href="links.console">进入控制台</a>
           <button class="burger" id="burger" type="button" aria-label="打开菜单" aria-expanded="false">
             <span></span><span></span><span></span>
           </button>
@@ -676,10 +858,12 @@ watch(splitHero, function () {
         id="top"
         :class="{
           'hero--split': heroLayout === 2,
-          'hero--studio': heroLayout === 3 || heroLayout === 4,
-          'hero--board': heroLayout === 4,
+          'hero--studio': heroLayout === 3 || boardLayout,
+          'hero--board': boardLayout,
+          'hero--night': nightLayout,
         }"
       >
+        <div v-if="nightLayout" class="hero-glow" aria-hidden="true"></div>
         <div class="hero-art">
           <div class="hero-art__stage">
             <figure class="hl-fig hl-fig--side hl-fig--left">
@@ -708,7 +892,7 @@ watch(splitHero, function () {
           <path class="hero-wire" data-wire="left"></path>
           <path class="hero-wire" data-wire="right"></path>
         </svg>
-        <svg v-show="heroLayout === 3 || heroLayout === 4" class="studio-wires" aria-hidden="true">
+        <svg v-show="heroLayout === 3 || boardLayout" class="studio-wires" aria-hidden="true">
           <path data-studio-wire="left"></path>
           <path data-studio-wire="right"></path>
           <path data-studio-wire="down"></path>
@@ -745,11 +929,11 @@ watch(splitHero, function () {
               <p v-if="heroLayout === 1">在 TapTap，激发创意、连接玩家、积累口碑、扩大收益。</p>
               <p v-else>在 TapTap，连接玩家、积累口碑、创造收益。</p>
             </div>
-            <div v-if="heroLayout === 3 || heroLayout === 4" class="studio-flow">
+            <div v-if="heroLayout === 3 || boardLayout" class="studio-flow">
               <div class="studio-choice">
-                <span class="studio-tile" aria-hidden="true"
+                <span class="studio-tile studio-tile--ai" aria-hidden="true"
                   ><span class="studio-tile__face"
-                    ><svg viewBox="0 0 120 120" width="42" height="42">
+                    ><svg viewBox="0 0 120 120" width="35" height="35">
                       <path
                         d="M97.133 53.4287C101.985 53.4287 106.449 53.706 109.069 55.8438C111.688 57.9821 111.458 60.5589 111.458 63.334L111.552 91.7637C111.552 96.4923 107.912 100.44 103.153 100.899L91.7678 102.048C89.575 102.231 87.6615 100.532 87.6613 98.375V66.0254C87.6613 61.8477 87.1011 59.5061 85.8879 58.3125C85.7014 58.129 85.5608 57.9912 85.3742 57.8994C84.815 57.5321 84.722 56.7979 85.2346 56.3848C87.7075 54.4567 92.1405 53.4288 97.133 53.4287Z"
                         fill="#4A546B"
@@ -766,11 +950,11 @@ watch(splitHero, function () {
                       /></svg></span></span
                 ><span class="studio-choice__label">AI Agent</span>
               </div>
-              <span v-if="heroLayout === 4" class="studio-times" aria-hidden="true">×</span>
+              <span v-if="boardLayout" class="studio-times" aria-hidden="true">×</span>
               <div class="studio-choice">
-                <span class="studio-tile" aria-hidden="true"
+                <span class="studio-tile studio-tile--game" aria-hidden="true"
                   ><span class="studio-tile__face"
-                    ><svg viewBox="0 0 256 256" width="42" height="42" fill="#4A546B">
+                    ><svg viewBox="0 0 256 256" width="38" height="38" fill="#4A546B">
                       <path
                         d="M247.44,173.75a.68.68,0,0,0,0-.14L231.05,89.44c0-.06,0-.12,0-.18A60.08,60.08,0,0,0,172,40H83.89a59.88,59.88,0,0,0-59,49.52L8.58,173.61a.68.68,0,0,0,0,.14,36,36,0,0,0,60.9,31.71l.35-.37L109.52,160h37l39.71,45.09c.11.13.23.25.35.37A36.08,36.08,0,0,0,212,216a36,36,0,0,0,35.43-42.25ZM104,112H96v8a8,8,0,0,1-16,0v-8H72a8,8,0,0,1,0-16h8V88a8,8,0,0,1,16,0v8h8a8,8,0,0,1,0,16Zm40-8a8,8,0,0,1,8-8h24a8,8,0,0,1,0,16H152A8,8,0,0,1,144,104Zm84.37,87.47a19.84,19.84,0,0,1-12.9,8.23A20.09,20.09,0,0,1,198,194.31L167.8,160H172a60,60,0,0,0,51-28.38l8.74,45A19.82,19.82,0,0,1,228.37,191.47Z"
                       /></svg></span></span
@@ -1003,58 +1187,146 @@ watch(splitHero, function () {
             </div>
           </div>
         </div>
-        <div v-if="heroLayout === 3 || heroLayout === 4" class="wrap studio-services">
-          <ul>
-            <li>
-              <svg viewBox="0 0 256 256" aria-hidden="true">
-                <path
-                  d="M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z"
-                /></svg
-              ><span>发布与测试</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 256 256" aria-hidden="true">
-                <path
-                  d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.12A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z"
-                /></svg
-              ><span>云存档</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 256 256" aria-hidden="true">
-                <path
-                  d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224ZM48,96a16,16,0,1,1,16,16A16,16,0,0,1,48,96Zm48,0a16,16,0,1,1,16,16A16,16,0,0,1,96,96Zm48,0a16,16,0,1,1,16,16A16,16,0,0,1,144,96Z"
-                /></svg
-              ><span>技术服务</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 256 256" aria-hidden="true">
-                <path
-                  d="M216,72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM40,88H216v24H40ZM216,200H40V128H216Z"
-                /></svg
-              ><span>商业化</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 256 256" aria-hidden="true">
-                <path
-                  d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"
-                /></svg
-              ><span>运营增长</span>
-            </li>
-            <li>
-              <svg viewBox="0 0 256 256" aria-hidden="true">
-                <path
-                  d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"
-                /></svg
-              ><span>社区互动</span>
-            </li>
-          </ul>
-          <button class="studio-copy" type="button" id="copyPromptStudio">
-            <svg viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true">
-              <path
-                d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H184V88a8,8,0,0,0-8-8H96V48H208Z"
-              /></svg
-            ><span class="studio-copy__label">复制 Prompt，让 AI Agent 帮你接入与发布</span>
-          </button>
+        <div v-if="boardLayout" class="wrap studio-services prompt-deck">
+          <div class="prompt-deck__card" id="skill">
+            <div class="prompt-deck__intro">
+              <p class="prompt-deck__lead">一句话，接入TapTap生态全部赋能：</p>
+              <ul class="prompt-deck__chips" @click="scrollDeckChip" @keydown="onDeckChipKey">
+                <li :tabindex="nightLayout ? 0 : -1">
+                  <svg viewBox="0 0 256 256" aria-hidden="true">
+                    <path
+                      d="M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z"
+                    /></svg
+                  ><span>发布与测试</span>
+                </li>
+                <li :tabindex="nightLayout ? 0 : -1">
+                  <svg viewBox="0 0 256 256" aria-hidden="true">
+                    <path
+                      d="M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.12A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z"
+                    /></svg
+                  ><span>云存档</span>
+                </li>
+                <li :tabindex="nightLayout ? 0 : -1">
+                  <svg viewBox="0 0 256 256" aria-hidden="true">
+                    <path
+                      d="M216,56H176V48a24,24,0,0,0-24-24H104A24,24,0,0,0,80,48v8H40A16,16,0,0,0,24,72V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V72A16,16,0,0,0,216,56ZM96,48a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM216,72v41.61A184,184,0,0,1,128,136a184.07,184.07,0,0,1-88-22.38V72Zm0,128H40V131.64A200.19,200.19,0,0,0,128,152a200.25,200.25,0,0,0,88-20.37V200ZM104,112a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,112Z"
+                    /></svg
+                  ><span>商业化</span>
+                </li>
+                <li :tabindex="nightLayout ? 0 : -1">
+                  <svg viewBox="0 0 256 256" aria-hidden="true">
+                    <path
+                      d="M80,40a40,40,0,1,0,40,40A40,40,0,0,0,80,40Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,80,104Zm96,16a40,40,0,1,0-40-40A40,40,0,0,0,176,120Zm0-64a24,24,0,1,1-24,24A24,24,0,0,1,176,56ZM80,136a40,40,0,1,0,40,40A40,40,0,0,0,80,136Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,80,200Zm136-24a8,8,0,0,1-8,8H184v24a8,8,0,0,1-16,0V184H144a8,8,0,0,1,0-16h24V144a8,8,0,0,1,16,0v24h24A8,8,0,0,1,216,176Z"
+                    /></svg
+                  ><span>技术服务</span>
+                </li>
+                <li :tabindex="nightLayout ? 0 : -1">
+                  <svg viewBox="0 0 256 256" aria-hidden="true">
+                    <path
+                      d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"
+                    /></svg
+                  ><span>运营增长</span>
+                </li>
+                <li :tabindex="nightLayout ? 0 : -1">
+                  <svg viewBox="0 0 256 256" aria-hidden="true">
+                    <path
+                      d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"
+                    /></svg
+                  ><span>社区互动</span>
+                </li>
+              </ul>
+            </div>
+            <div class="prompt-deck__panel">
+              <p class="prompt-deck__line">
+                查阅
+                <a class="prompt-deck__url" :href="links.llmsPrompt" target="_blank" rel="noopener noreferrer">{{
+                  links.llmsPrompt
+                }}</a
+                >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
+              </p>
+              <div class="prompt-deck__bar" id="promptDeckBar">
+                <div class="prompt-deck__tools" id="promptDeckTools" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+                    <path
+                      id="Vector"
+                      d="M14 2.625C11.7502 2.625 9.551 3.29213 7.68039 4.54203C5.80978 5.79193 4.35182 7.56847 3.49087 9.64698C2.62992 11.7255 2.40466 14.0126 2.84357 16.2192C3.28247 18.4257 4.36584 20.4525 5.95666 22.0433C7.54748 23.6342 9.57431 24.7175 11.7808 25.1564C13.9874 25.5953 16.2745 25.3701 18.353 24.5091C20.4315 23.6482 22.2081 22.1902 23.458 20.3196C24.7079 18.449 25.375 16.2498 25.375 14C25.3718 10.9841 24.1724 8.09271 22.0398 5.96018C19.9073 3.82764 17.0159 2.62818 14 2.625ZM14 23.625C12.0964 23.625 10.2355 23.0605 8.65264 22.0029C7.06981 20.9453 5.83615 19.4421 5.10766 17.6833C4.37917 15.9246 4.18856 13.9893 4.55994 12.1223C4.93132 10.2552 5.84802 8.54018 7.1941 7.1941C8.54018 5.84802 10.2552 4.93132 12.1223 4.55994C13.9893 4.18856 15.9246 4.37917 17.6833 5.10766C19.4421 5.83615 20.9453 7.06981 22.0029 8.65264C23.0605 10.2355 23.625 12.0964 23.625 14C23.6221 16.5518 22.6071 18.9983 20.8027 20.8027C18.9983 22.6071 16.5518 23.6221 14 23.625ZM19.25 14C19.25 14.2321 19.1578 14.4546 18.9937 14.6187C18.8296 14.7828 18.6071 14.875 18.375 14.875H14.875V18.375C14.875 18.6071 14.7828 18.8296 14.6187 18.9937C14.4546 19.1578 14.2321 19.25 14 19.25C13.7679 19.25 13.5454 19.1578 13.3813 18.9937C13.2172 18.8296 13.125 18.6071 13.125 18.375V14.875H9.625C9.39294 14.875 9.17038 14.7828 9.00628 14.6187C8.84219 14.4546 8.75 14.2321 8.75 14C8.75 13.7679 8.84219 13.5454 9.00628 13.3813C9.17038 13.2172 9.39294 13.125 9.625 13.125H13.125V9.625C13.125 9.39294 13.2172 9.17038 13.3813 9.00628C13.5454 8.84219 13.7679 8.75 14 8.75C14.2321 8.75 14.4546 8.84219 14.6187 9.00628C14.7828 9.17038 14.875 9.39294 14.875 9.625V13.125H18.375C18.6071 13.125 18.8296 13.2172 18.9937 13.3813C19.1578 13.5454 19.25 13.7679 19.25 14Z"
+                      fill="#B6B9BE"
+                    />
+                  </svg>
+                  <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+                    <path
+                      id="Vector"
+                      d="M14 19.25C15.3919 19.2486 16.7265 18.695 17.7107 17.7107C18.695 16.7265 19.2486 15.3919 19.25 14V7C19.25 5.60761 18.6969 4.27226 17.7123 3.28769C16.7277 2.30312 15.3924 1.75 14 1.75C12.6076 1.75 11.2723 2.30312 10.2877 3.28769C9.30312 4.27226 8.75 5.60761 8.75 7V14C8.75145 15.3919 9.30504 16.7265 10.2893 17.7107C11.2735 18.695 12.6081 19.2486 14 19.25ZM10.5 7C10.5 6.07174 10.8687 5.1815 11.5251 4.52513C12.1815 3.86875 13.0717 3.5 14 3.5C14.9283 3.5 15.8185 3.86875 16.4749 4.52513C17.1313 5.1815 17.5 6.07174 17.5 7V14C17.5 14.9283 17.1313 15.8185 16.4749 16.4749C15.8185 17.1313 14.9283 17.5 14 17.5C13.0717 17.5 12.1815 17.1313 11.5251 16.4749C10.8687 15.8185 10.5 14.9283 10.5 14V7ZM14.875 22.7063V26.25C14.875 26.4821 14.7828 26.7046 14.6187 26.8687C14.4546 27.0328 14.2321 27.125 14 27.125C13.7679 27.125 13.5454 27.0328 13.3813 26.8687C13.2172 26.7046 13.125 26.4821 13.125 26.25V22.7063C10.9677 22.4867 8.96849 21.4751 7.51389 19.8669C6.05929 18.2588 5.25266 16.1684 5.25 14C5.25 13.7679 5.34219 13.5454 5.50628 13.3813C5.67038 13.2172 5.89294 13.125 6.125 13.125C6.35706 13.125 6.57962 13.2172 6.74372 13.3813C6.90781 13.5454 7 13.7679 7 14C7 15.8565 7.7375 17.637 9.05025 18.9497C10.363 20.2625 12.1435 21 14 21C15.8565 21 17.637 20.2625 18.9497 18.9497C20.2625 17.637 21 15.8565 21 14C21 13.7679 21.0922 13.5454 21.2563 13.3813C21.4204 13.2172 21.6429 13.125 21.875 13.125C22.1071 13.125 22.3296 13.2172 22.4937 13.3813C22.6578 13.5454 22.75 13.7679 22.75 14C22.7473 16.1684 21.9407 18.2588 20.4861 19.8669C19.0315 21.4751 17.0323 22.4867 14.875 22.7063Z"
+                      fill="#B6B9BE"
+                    />
+                  </svg>
+                  <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+                    <path
+                      id="Vector"
+                      d="M23.602 12.9248C23.5689 12.7846 23.5016 12.6547 23.4062 12.5467C23.3108 12.4387 23.1902 12.356 23.0552 12.3058L16.7541 9.94219L18.3575 1.92172C18.3938 1.73537 18.3685 1.54226 18.2855 1.37154C18.2024 1.20082 18.066 1.06175 17.897 0.97532C17.728 0.888886 17.5354 0.859778 17.3484 0.892387C17.1613 0.924997 16.99 1.01755 16.8602 1.15609L4.61016 14.2811C4.51066 14.3859 4.43869 14.5138 4.40066 14.6532C4.36264 14.7927 4.35975 14.9393 4.39224 15.0802C4.42474 15.221 4.49162 15.3516 4.58691 15.4603C4.68219 15.5689 4.80291 15.6523 4.93828 15.703L11.2416 18.0666L9.6425 26.0783C9.60619 26.2646 9.63148 26.4577 9.71455 26.6285C9.79762 26.7992 9.93396 26.9382 10.103 27.0247C10.272 27.1111 10.4646 27.1402 10.6516 27.1076C10.8387 27.075 11.01 26.9824 11.1398 26.8439L23.3898 13.7189C23.4875 13.614 23.558 13.4868 23.595 13.3483C23.632 13.2099 23.6344 13.0645 23.602 12.9248ZM11.9623 23.4062L13.1075 17.6772C13.1485 17.474 13.116 17.2629 13.0159 17.0814C12.9157 16.8999 12.7544 16.7599 12.5606 16.6862L6.78125 14.5152L16.0366 4.59922L14.8925 10.3283C14.8515 10.5315 14.884 10.7426 14.9841 10.9241C15.0843 11.1056 15.2456 11.2456 15.4394 11.3192L21.2144 13.4848L11.9623 23.4062Z"
+                      fill="#B6B9BE"
+                    />
+                  </svg>
+                </div>
+                <div class="prompt-deck__actions">
+                  <button
+                    class="prompt-deck__copy"
+                    :class="{ 'is-copied': deckCopied }"
+                    type="button"
+                    @click="copyDeckPrompt"
+                  >
+                    <span class="prompt-deck__copy-ico">
+                      <svg
+                        class="prompt-deck__copy-mark"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <rect x="9" y="9" width="13" height="13" rx="2" stroke-width="2"></rect>
+                        <path
+                          d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        ></path>
+                      </svg>
+                      <svg class="prompt-deck__copy-check" viewBox="0 0 256 256" aria-hidden="true">
+                        <path fill="currentColor" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Z" />
+                        <path
+                          fill="none"
+                          stroke="#00c9b6"
+                          stroke-width="20"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M172 104 L118 158 L88 128"
+                        />
+                      </svg>
+                    </span>
+                    <span class="prompt-deck__copy-words">
+                      <span class="prompt-deck__copy-idle">{{ deckCopyLabel }}</span>
+                      <span class="prompt-deck__copy-done">已复制指令</span>
+                    </span>
+                  </button>
+                  <button class="prompt-deck__send" type="button" aria-label="复制 Prompt 指令" @click="copyDeckPrompt">
+                    <svg class="prompt-deck__send-line" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                      <path
+                        d="M21.7378 10.6873L5.98779 1.69765C5.72212 1.54809 5.41719 1.48304 5.11362 1.51115C4.81005 1.53927 4.52226 1.65922 4.28857 1.85502C4.05489 2.05082 3.88643 2.31318 3.80561 2.60715C3.7248 2.90111 3.73548 3.21272 3.83623 3.50046L6.70779 11.9998L3.83623 20.5001C3.75631 20.7263 3.73181 20.9684 3.76479 21.206C3.79776 21.4436 3.88725 21.6699 4.02573 21.8658C4.16422 22.0616 4.34767 22.2215 4.56069 22.3318C4.77371 22.4421 5.01008 22.4997 5.24998 22.4998C5.5106 22.4993 5.76668 22.4315 5.99341 22.303L21.7359 13.2983C21.9681 13.1682 22.1615 12.9787 22.2963 12.7492C22.4311 12.5197 22.5024 12.2585 22.5028 11.9923C22.5033 11.7262 22.433 11.4647 22.299 11.2347C22.1651 11.0047 21.9723 10.8145 21.7406 10.6836L21.7378 10.6873ZM5.24998 20.9998C5.25038 20.9961 5.25038 20.9923 5.24998 20.9886L8.0381 12.7498H13.5C13.6989 12.7498 13.8897 12.6708 14.0303 12.5302C14.171 12.3895 14.25 12.1987 14.25 11.9998C14.25 11.8009 14.171 11.6102 14.0303 11.4695C13.8897 11.3289 13.6989 11.2498 13.5 11.2498H8.0381L5.2556 3.01484C5.25468 3.00953 5.25277 3.00444 5.24998 2.99984L21 11.9839L5.24998 20.9998Z"
+                        fill="#22263F"
+                        fill-opacity="0.4"
+                      />
+                    </svg>
+                    <svg class="prompt-deck__send-fill" viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
+                      <path
+                        d="M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z"
+                        fill="#22263F"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         <div v-else class="wrap cap-row">
           <ul class="caps">
@@ -1111,25 +1383,111 @@ watch(splitHero, function () {
           </ul>
         </div>
 
+        <svg v-show="nightLayout" class="studio-wires studio-wires--extend" aria-hidden="true">
+          <path data-studio-wire="down-extend"></path>
+          <path class="studio-wire-beam" data-studio-beam="down-extend" pathLength="100"></path>
+          <circle class="studio-wire-end__halo" data-studio-end="halo" r="18"></circle>
+          <circle class="studio-wire-end" data-studio-end="core" r="6"></circle>
+        </svg>
+
         <section class="band" id="publish">
           <div class="wrap">
             <div class="split rhythm">
               <div class="copy">
+                <p class="mod-kicker">AT YOUR PACE</p>
                 <h2>按你的<span>节奏，</span><br />把游戏带给玩家。</h2>
-                <p>从预约、测试到正式上架，让 TapTap 玩家参与游戏的成长。资料、版本和后续更新都在开发者中心完成。</p>
+                <p>
+                  从预约、测试到正式上架，让 TapTap 玩家参与游戏的成长。<span class="rhythm__break"
+                    >资料、版本和后续更新都在开发者中心完成。</span
+                  >
+                </p>
                 <NavyPill :href="links.console">进入控制台</NavyPill>
               </div>
               <div class="rhythm__art">
-                <figure class="hl-fig hl-fig--in">
-                  <div class="hl-ratio">
-                    <div
-                      class="hl-slot"
-                      data-hl="pads"
-                      role="img"
-                      aria-label="五块圆角平台。指针所在的一块会升到两倍高。"
-                    ></div>
+                <div class="rhythm__stage">
+                  <figure class="hl-fig hl-fig--in">
+                    <div class="hl-ratio">
+                      <div
+                        class="hl-slot"
+                        data-hl="pads"
+                        role="img"
+                        aria-label="五块圆角平台。指针所在的一块会升到两倍高。"
+                      ></div>
+                    </div>
+                  </figure>
+                </div>
+                <div class="rhythm__names">
+                  <p class="rhythm__names-title">全部发布形态</p>
+                  <div class="rhythm__names-body">
+                    <span class="rhythm__names-track" aria-hidden="true"></span>
+                    <span class="rhythm__names-mark" aria-hidden="true"></span>
+                    <a :href="links.publishH5" target="_blank" rel="noopener noreferrer"
+                      >H5游戏<svg
+                        class="rhythm__name-arrow"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"
+                        /></svg
+                    ></a>
+                    <a :href="links.publishMinigame" target="_blank" rel="noopener noreferrer"
+                      >小游戏<svg
+                        class="rhythm__name-arrow"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"
+                        /></svg
+                    ></a>
+                    <a class="is-on" :href="links.publishMaker" target="_blank" rel="noopener noreferrer"
+                      >Maker游戏<svg
+                        class="rhythm__name-arrow"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"
+                        /></svg
+                    ></a>
+                    <a :href="links.publishPc" target="_blank" rel="noopener noreferrer"
+                      >PC游戏<svg
+                        class="rhythm__name-arrow"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"
+                        /></svg
+                    ></a>
+                    <a :href="links.publishMobile" target="_blank" rel="noopener noreferrer"
+                      >手机游戏<svg
+                        class="rhythm__name-arrow"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"
+                        /></svg
+                    ></a>
                   </div>
-                </figure>
+                </div>
               </div>
             </div>
             <div class="rhythm__cols">
@@ -1269,7 +1627,7 @@ watch(splitHero, function () {
           </div>
         </section>
 
-        <div class="browser-band">
+        <div v-if="!nightLayout" class="browser-band">
           <div class="browser-wave browser-wave--left" aria-hidden="true">
             <canvas class="browser-wave__canvas"></canvas>
           </div>
@@ -1282,23 +1640,12 @@ watch(splitHero, function () {
                 <button
                   type="button"
                   class="is-on"
-                  id="tab-enable"
-                  data-pane="enable"
-                  role="tab"
-                  aria-selected="true"
-                  aria-controls="view-enable"
-                  tabindex="0"
-                >
-                  服务与赋能
-                </button>
-                <button
-                  type="button"
                   id="tab-manage"
                   data-pane="manage"
                   role="tab"
-                  aria-selected="false"
+                  aria-selected="true"
                   aria-controls="view-manage"
-                  tabindex="-1"
+                  tabindex="0"
                 >
                   运维与监控
                 </button>
@@ -1308,21 +1655,10 @@ watch(splitHero, function () {
                 <div class="browser__stage">
                   <div
                     class="browser__view is-on"
-                    id="view-enable"
-                    data-pane="enable"
-                    role="tabpanel"
-                    aria-labelledby="tab-enable"
-                  >
-                    <div class="flow-fade" aria-hidden="true"></div>
-                    <FlowMap />
-                  </div>
-                  <div
-                    class="browser__view"
                     id="view-manage"
                     data-pane="manage"
                     role="tabpanel"
                     aria-labelledby="tab-manage"
-                    aria-hidden="true"
                   >
                     <div class="pane-tip pane-tip--data" role="status">
                       实时跟踪并监控数据<br />全方位运营维护和版本管理
@@ -1609,189 +1945,292 @@ watch(splitHero, function () {
         </div>
       </section>
 
-      <section class="mod-money" id="system">
-        <div class="wrap">
-          <header class="mod-head mod-head--center">
-            <p class="mod-kicker">MAKE IT SUSTAINABLE</p>
-            <h2 class="mod-title">好游戏，也值得一份<span>回报。</span></h2>
-            <p class="mod-lead">广告、内购与买断，按游戏形态选择适合的变现方式。</p>
-          </header>
-          <div class="money-grid">
-            <article>
-              <div class="money-top">
-                <span>01 / ADS</span
-                ><svg class="pico" viewBox="0 0 256 256" width="36" height="36" fill="currentColor" aria-hidden="true">
+      <div class="mod-plate">
+        <section class="mod-money" id="system">
+          <div class="wrap">
+            <header class="mod-head">
+              <p class="mod-kicker">MAKE IT SUSTAINABLE</p>
+              <h2 class="mod-title">好游戏，也值得一份<span>回报。</span></h2>
+              <p class="mod-lead">广告、内购与买断，按游戏形态选择适合的变现方式。</p>
+            </header>
+            <div class="money-grid">
+              <article>
+                <div class="money-top">
+                  <span>01 / ADS</span
+                  ><svg class="pico" viewBox="0 0 22 22" width="40" height="40" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M15.2017 18.6554C15.7538 18.6554 16.2014 19.1034 16.2017 19.6554C16.2017 20.2077 15.7539 20.6554 15.2017 20.6554H6.79834C6.2461 20.6554 5.79834 20.2077 5.79834 19.6554C5.7986 19.1034 6.24626 18.6555 6.79834 18.6554H15.2017Z"
+                    />
+                    <path
+                      fill-rule="evenodd"
+                      d="M11.0601 13.4474H9.36865L9.15869 12.6095H7.41553L7.20654 13.4474H5.57178L7.38721 7.50505H9.24561L11.0601 13.4474ZM7.74854 11.2795H8.82568L8.30518 9.16326H8.27588L7.74854 11.2795Z"
+                    />
+                    <path
+                      fill-rule="evenodd"
+                      d="M13.8179 7.50505C15.5578 7.50518 16.4281 8.4952 16.4282 10.4758C16.4282 12.4566 15.5579 13.4473 13.8179 13.4474H11.6626V7.50505H13.8179ZM13.2612 12.0226H13.7886C14.4586 12.0226 14.7934 11.5934 14.7935 10.7355V10.217C14.7934 9.359 14.4586 8.92986 13.7886 8.92986H13.2612V12.0226Z"
+                    />
+                    <path
+                      fill-rule="evenodd"
+                      d="M7.14209 1.48064C7.59757 1.16863 8.22049 1.28516 8.53271 1.74041L9.60986 3.31365C9.66066 3.38784 9.69956 3.46706 9.72803 3.54802H12.2729C12.3014 3.4675 12.3396 3.38844 12.3901 3.31462L13.4673 1.74138C13.7795 1.28618 14.4024 1.16962 14.8579 1.48162C15.3133 1.79367 15.4294 2.41669 15.1177 2.87224L14.6548 3.54802H17.0288C18.6854 3.54829 20.0288 4.89134 20.0288 6.54802V14.4025C20.0288 16.0075 18.768 17.3181 17.1831 17.3986L17.0288 17.4025H4.97217L4.81787 17.3986C3.23272 17.3183 1.97119 16.0076 1.97119 14.4025V6.54802C1.9712 4.89118 3.31532 3.54802 4.97217 3.54802H7.34619L6.88232 2.87127C6.57056 2.41572 6.68671 1.79271 7.14209 1.48064ZM4.97217 5.04802C4.14375 5.04802 3.47218 5.7196 3.47217 6.54802V14.4025C3.47217 15.2309 4.14374 15.9025 4.97217 15.9025H17.0288C17.857 15.9023 18.5288 15.2308 18.5288 14.4025V6.54802C18.5288 5.71976 17.857 5.04829 17.0288 5.04802H4.97217Z"
+                    />
+                  </svg>
+                </div>
+                <h3>广告变现</h3>
+                <p>在合适的场景接入广告，<br />兼顾体验与收益。</p>
+                <div class="money-links">
+                  <span class="money-scope">按作品形态接入</span
+                  ><a :href="links.miniAd"
+                    >Maker / H5 广告指南
+                    <svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="14"
+                      height="14"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></a
+                  ><a :href="links.dirichletDocs"
+                    >APK / 小游戏广告联盟
+                    <svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="14"
+                      height="14"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg
+                  ></a>
+                </div>
+              </article>
+              <article>
+                <div class="money-top">
+                  <span>02 / IAP</span
+                  ><svg
+                    class="pico"
+                    viewBox="0 0 256 256"
+                    width="40"
+                    height="40"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"
+                    />
+                  </svg>
+                </div>
+                <h3>游戏内购</h3>
+                <p>销售游戏道具与商品，<br />管理支付、订单和结算。</p>
+                <div class="money-links">
+                  <span class="money-scope">Android · TapTap IAP</span
+                  ><a :href="links.docsIap"
+                    >查看内购服务
+                    <svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="14"
+                      height="14"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg
+                  ></a>
+                </div>
+              </article>
+              <article>
+                <div class="money-top">
+                  <span>03 / PREMIUM</span
+                  ><svg
+                    class="pico"
+                    viewBox="0 0 256 256"
+                    width="40"
+                    height="40"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z"
+                    />
+                  </svg>
+                </div>
+                <h3>买断与 DLC</h3>
+                <p>付费购买或试玩后解锁，<br />也可以提供新的章节与内容。</p>
+                <div class="money-links">
+                  <span class="money-scope">Android · PC</span
+                  ><a :href="links.docsBuyout"
+                    >买断发行
+                    <svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="14"
+                      height="14"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></a
+                  ><a :href="links.docsDlc"
+                    >DLC 商品指南
+                    <svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="14"
+                      height="14"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg
+                  ></a>
+                </div>
+              </article>
+            </div>
+            <div class="money-foot">
+              <p>开通条件与支持范围，详见对应文档。</p>
+              <button type="button" class="navy-pill money-ai" data-task="monetize">
+                让 AI 帮我选择与接入
+                <svg
+                  class="pico navy-pill__arrow"
+                  viewBox="0 0 256 256"
+                  width="16"
+                  height="16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
                   <path
-                    d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"
+                    d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"
                   />
                 </svg>
-              </div>
-              <h3>广告变现</h3>
-              <p>在合适的场景接入广告，<br />兼顾体验与收益。</p>
-              <div class="money-links">
-                <span class="money-scope">按作品形态接入</span
-                ><a :href="links.miniAd"
-                  >Maker / H5 广告指南
-                  <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg></a
-                ><a :href="links.dirichletDocs"
-                  >APK / 小游戏广告联盟
-                  <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg
-                ></a>
-              </div>
-            </article>
-            <article>
-              <div class="money-top">
-                <span>02 / IAP</span
-                ><svg class="pico" viewBox="0 0 256 256" width="36" height="36" fill="currentColor" aria-hidden="true">
-                  <path
-                    d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"
-                  />
-                </svg>
-              </div>
-              <h3>游戏内购</h3>
-              <p>销售游戏道具与商品，<br />管理支付、订单和结算。</p>
-              <div class="money-links">
-                <span class="money-scope">Android · TapTap IAP</span
-                ><a :href="links.docsIap"
-                  >查看内购服务
-                  <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg
-                ></a>
-              </div>
-            </article>
-            <article>
-              <div class="money-top">
-                <span>03 / PREMIUM</span
-                ><svg class="pico" viewBox="0 0 256 256" width="36" height="36" fill="currentColor" aria-hidden="true">
-                  <path
-                    d="M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z"
-                  />
-                </svg>
-              </div>
-              <h3>买断与 DLC</h3>
-              <p>付费购买或试玩后解锁，<br />也可以提供新的章节与内容。</p>
-              <div class="money-links">
-                <span class="money-scope">Android · PC</span
-                ><a :href="links.docsBuyout"
-                  >买断发行
-                  <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg></a
-                ><a :href="links.docsDlc"
-                  >DLC 商品指南
-                  <svg class="pico" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" aria-hidden="true">
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg
-                ></a>
-              </div>
-            </article>
+              </button>
+            </div>
           </div>
-          <div class="money-foot">
-            <p>开通条件与支持范围，详见对应文档。</p>
-            <button type="button" class="money-ai" data-task="monetize">
-              让 AI 帮我选择与接入
-              <svg class="pico" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"
-                />
+        </section>
+
+        <div class="growth-curve" data-active="false">
+          <svg
+            class="growth-curve__svg"
+            focusable="true"
+            tabindex="0"
+            role="img"
+            aria-label="沿曲线查看预约、测试、首发和运营四个阶段。"
+          ></svg>
+          <div class="growth-tip" role="tooltip">
+            <p class="growth-tip__title">
+              <svg
+                class="growth-tip__icon"
+                viewBox="0 0 256 256"
+                width="20"
+                height="20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path></path>
               </svg>
-            </button>
+              <span class="growth-tip__date"></span>
+            </p>
+            <p class="growth-tip__copy"></p>
           </div>
         </div>
-      </section>
-
-      <section class="mod-growth" id="operate">
-        <div class="wrap">
-          <div class="growth-grid">
-            <div>
-              <p class="mod-kicker">MEET YOUR PLAYERS</p>
-              <h2 class="mod-title"><span>倾听</span>玩家的声音，<br />找到下一步方向。</h2>
-              <p class="growth-intro">把社区反馈与游戏数据结合起来，<br />为版本更新和持续运营提供依据。</p>
-              <NavyPill data-task="operate">和 AI 一起安排下一步</NavyPill>
-            </div>
-            <div class="growth-side">
-              <div class="growth-list">
-                <a :href="links.docsReserve"
-                  ><small>01</small><span><strong>预约与首曝</strong><em>积累玩家关注，为测试与上线预热。</em></span
-                  ><svg
-                    class="pico"
-                    viewBox="0 0 256 256"
-                    width="18"
-                    height="18"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg
-                ></a>
-                <a :href="links.docsTest"
-                  ><small>02</small><span><strong>测试与反馈</strong><em>招募玩家体验，发现问题、验证玩法。</em></span
-                  ><svg
-                    class="pico"
-                    viewBox="0 0 256 256"
-                    width="18"
-                    height="18"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg
-                ></a>
-                <a :href="links.docsEvents"
-                  ><small>03</small><span><strong>首发与活动</strong><em>结合上线节奏，用活动介绍你的游戏。</em></span
-                  ><svg
-                    class="pico"
-                    viewBox="0 0 256 256"
-                    width="18"
-                    height="18"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg
-                ></a>
-                <a :href="links.docsLongTerm"
-                  ><small>04</small><span><strong>更新与社区</strong><em>发布更新、回应反馈，与玩家保持联系。</em></span
-                  ><svg
-                    class="pico"
-                    viewBox="0 0 256 256"
-                    width="18"
-                    height="18"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                    /></svg
-                ></a>
+        <section class="mod-growth" id="operate">
+          <div class="wrap">
+            <div class="growth-grid">
+              <div>
+                <p class="mod-kicker">MEET YOUR PLAYERS</p>
+                <h2 class="mod-title"><span>倾听</span>玩家的声音，<br />找到下一步方向。</h2>
+                <p class="growth-intro">把社区反馈与游戏数据结合起来，<br />为版本更新和持续运营提供依据。</p>
+                <NavyPill data-task="operate">和 AI 一起安排下一步</NavyPill>
+                <div class="growth-more">
+                  <a :href="links.adPlatform" target="_blank" rel="noopener">广告推广</a>
+                  <a :href="links.resExchange" target="_blank" rel="noopener">资源置换</a>
+                  <a :href="links.contentMarketing" target="_blank" rel="noopener">内容营销</a>
+                </div>
               </div>
-              <div class="growth-more">
-                <a :href="links.adPlatform" target="_blank" rel="noopener">广告推广</a>
-                <a :href="links.resExchange" target="_blank" rel="noopener">资源置换</a>
-                <a :href="links.contentMarketing" target="_blank" rel="noopener">内容营销</a>
+              <div class="growth-side">
+                <div class="growth-list">
+                  <a :href="links.docsReserve"
+                    ><small>01</small><span><strong>预约与首曝</strong><em>积累玩家关注，为测试与上线预热。</em></span
+                    ><svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg
+                  ></a>
+                  <a :href="links.docsTest"
+                    ><small>02</small><span><strong>测试与反馈</strong><em>招募玩家体验，发现问题、验证玩法。</em></span
+                    ><svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg
+                  ></a>
+                  <a :href="links.docsEvents"
+                    ><small>03</small><span><strong>首发与活动</strong><em>结合上线节奏，用活动介绍你的游戏。</em></span
+                    ><svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg
+                  ></a>
+                  <a :href="links.docsLongTerm"
+                    ><small>04</small
+                    ><span><strong>更新与社区</strong><em>发布更新、回应反馈，与玩家保持联系。</em></span
+                    ><svg
+                      class="pico"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg
+                  ></a>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <section class="mod-show" id="showcase" data-showcase-active="heartopia" aria-labelledby="showcase-heading">
+      <section
+        class="mod-show"
+        :class="{ 'mod-show--flow': heroLayout === 5 }"
+        id="showcase"
+        data-showcase-active="heartopia"
+        aria-labelledby="showcase-heading"
+      >
         <div class="wrap">
           <div class="sc-pocket">
             <div class="sc-stage-row">
+              <img class="sc-flow-bg" :src="homeAssets['BG-flow.png']" alt="" width="2771" height="1440" />
               <div class="sc-stack" id="scStack"></div>
               <div class="sc-picks" id="scPicks" aria-label="选择展示的游戏"></div>
             </div>
@@ -1873,20 +2312,28 @@ watch(splitHero, function () {
       <section class="mod-docs" id="resources">
         <div class="wrap">
           <header class="docs-head">
-            <div>
-              <p class="mod-kicker">DEVELOPER RESOURCES</p>
-              <h2 class="mod-title">开发者资源</h2>
-            </div>
-            <PillLink :href="links.docs">进入文档</PillLink>
+            <p class="mod-kicker">DEVELOPER RESOURCES</p>
+            <h2 class="mod-title">开发者资源</h2>
+            <p class="mod-lead">完整的生态资源整合，帮你找到工具、解决问题、全面助力</p>
           </header>
           <div class="res-rail">
+            <a :href="links.docsSdk"
+              ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"
+                />
+              </svg>
+              <span class="res-name">TapSDK</span>
+              <span class="res-desc">登录 / 内购 / 云存档</span></a
+            >
             <a :href="links.cli"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path
                   d="M128,128a8,8,0,0,1-3,6.25l-40,32a8,8,0,1,1-10-12.5L107.19,128,75,102.25a8,8,0,1,1,10-12.5l40,32A8,8,0,0,1,128,128Zm48,24H136a8,8,0,0,0,0,16h40a8,8,0,0,0,0-16Zm56-96V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56ZM216,200V56H40V200H216Z"
                 />
               </svg>
-              TapTap CLI · Agent 工具</a
+              <span class="res-name">TapTap CLI</span>
+              <span class="res-desc">资料 / 版本 / 数据</span></a
             >
             <a :href="links.makerMcp"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
@@ -1894,15 +2341,8 @@ watch(splitHero, function () {
                   d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"
                 />
               </svg>
-              Maker CLI 与 MCP</a
-            >
-            <a :href="links.docsSdk"
-              ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"
-                />
-              </svg>
-              TapSDK</a
+              <span class="res-name">TapTap制造 MCP</span>
+              <span class="res-desc">本地开发 / 构建 / 生成</span></a
             >
             <a :href="links.miniMcp"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
@@ -1910,15 +2350,8 @@ watch(splitHero, function () {
                   d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z"
                 />
               </svg>
-              H5 MCP</a
-            >
-            <a :href="links.docsLlms" target="_blank" rel="noopener"
-              ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"
-                />
-              </svg>
-              llms.txt</a
+              <span class="res-name">H5 MCP</span>
+              <span class="res-desc">上传 / 排行榜 / 联机</span></a
             >
             <a :href="links.forum" target="_blank" rel="noopener"
               ><svg class="pico" viewBox="0 0 256 256" width="22" height="22" fill="currentColor" aria-hidden="true">
@@ -1926,8 +2359,12 @@ watch(splitHero, function () {
                   d="M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"
                 />
               </svg>
-              开发者论坛</a
+              <span class="res-name">开发者论坛</span>
+              <span class="res-desc">问答 / 讨论 / 反馈</span></a
             >
+          </div>
+          <div class="docs-actions">
+            <NavyPill :href="links.docs">查看全部文档</NavyPill>
           </div>
         </div>
       </section>
@@ -1997,15 +2434,29 @@ watch(splitHero, function () {
     </main>
     <div class="layout-switch" role="group" aria-label="切换首页布局">
       <button
-        v-for="layoutNumber in [1, 2, 3, 4]"
+        v-for="(layoutNumber, index) in [5, 4, 2, 1]"
         :key="layoutNumber"
         type="button"
         :class="{ 'is-on': heroLayout === layoutNumber }"
         :aria-pressed="heroLayout === layoutNumber ? 'true' : 'false'"
         @click="heroLayout = layoutNumber"
       >
-        {{ layoutNumber }}
+        {{ index + 1 }}
       </button>
+    </div>
+    <div class="copy-toast" id="copyToast" role="status" aria-live="polite">
+      <svg viewBox="0 0 256 256" width="20" height="20" aria-hidden="true">
+        <path fill="currentColor" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Z" />
+        <path
+          fill="none"
+          stroke="#00c9b6"
+          stroke-width="20"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M172 104 L118 158 L88 128"
+        />
+      </svg>
+      <span>已复制到剪贴板</span>
     </div>
   </div>
 </template>

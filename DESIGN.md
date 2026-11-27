@@ -49,6 +49,10 @@ colors:
 
 按钮圆角 8px。头像是正圆。案例图用 62% 的高度垫出比例，不用 aspect-ratio。阴影只出现在案例图。
 
+## Skill prompt
+
+布局 1 的复制指令模块按设计稿：外层 #eceef0、32px 圆角；右侧白卡片 24px 圆角。文案仍用页面里已有的句子。六个业务图标沿用现有图形，新增的加号、麦克风、纸飞机来自 Phosphor，尺寸按设计稿。
+
 ## Motion
 
 默认静止。支持 prefers-reduced-motion: no-preference 的浏览器里，首屏路径画一次。Chrome 71 不认识这条媒体查询，因此保持静止。

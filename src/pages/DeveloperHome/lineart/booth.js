@@ -130,13 +130,14 @@ function mount(ref) {
     padR = 0.72;
   const padZ = QZ * 0.3;
   const padX = QX + 11.4;
+  const pads = [];
   for (let i = 0; i < 3; i++) {
     const x0 = padX + i * (padS + padG);
     const back = rectXZ(padY - 0.04, x0, x0 + padS, padZ - padS / 2, padZ + padS / 2, padR);
     const cap = rectXZ(padY + padD, x0, x0 + padS, padZ - padS / 2, padZ + padS / 2, padR);
     const capP = flat(cap);
-    mk('path', { class: 'nf', d: poly(hull(capP.concat(flat(back)))) }, g);
-    mk('path', { class: 'nf', d: poly(capP) }, g);
+    pads.push(mk('path', { class: 'nf lit-plate', d: poly(hull(capP.concat(flat(back)))) }, g));
+    pads.push(mk('path', { class: 'nf lit-plate', d: poly(capP) }, g));
   }
 
   const faceX = QX + QW;
@@ -243,6 +244,7 @@ function mount(ref) {
   cable.style.stroke = '#A4A4AC';
   cable.style.strokeWidth = '1.5';
   cable.style.strokeLinecap = 'round';
+  cable.classList.add('cable');
   const base = slab(JOX, JOY, JOX + BX, JOY + BY, 5.6, 1.15, 12);
   put(solid(g), prism(P, front, base[0], base[1], 0, BZ));
   mark(shift(circ(OUTER, 32), JX, JY), BZ, 'nf');
@@ -256,6 +258,16 @@ function mount(ref) {
 
   const cap = BZ + 3.2;
   const slot = mark(rrect(TX, TY, TX + A, TY + A * 2, 1.45, 8), BZ, 'nf sil');
+  const slotGlow = mark(
+    [{ u: TX + A, v: TY + A }].concat(
+      rrect(TX, TY, TX + A, TY + A * 2, 1.45, 8).filter(function (q) {
+        return q.v >= TY + A * 2 - 1.5;
+      }),
+      [{ u: TX, v: TY + A }],
+    ),
+    BZ,
+    'fo glow slot-glow',
+  );
   const knobG = mk('g', {}, g);
   const knob = solid(knobG);
   const grooves = [0, 1, 2].map(function () {
@@ -284,13 +296,14 @@ function mount(ref) {
 
   const cubeG = mk('g', {}, g);
   const faces = [0, 1, 2].map(function () {
-    return mk('path', { class: 'sil' }, cubeG);
+    return mk('path', { class: 'sil lit-plate' }, cubeG);
   });
   const greens = [0, 1, 2].map(function () {
-    return mk('path', { class: 'fo' }, cubeG);
+    return mk('path', { class: 'fo glow' }, cubeG);
   });
+  greens.push(slotGlow);
   const grids = [0, 1, 2, 3, 4, 5].map(function () {
-    return mk('path', { class: 'nf' }, cubeG);
+    return mk('path', { class: 'nf cube-grid' }, cubeG);
   });
   const cx0 = pcx - CS / 2,
     cy0 = pcy - CS / 2;
@@ -447,37 +460,212 @@ function mount(ref) {
     if (!floatOn) return tval(cubeDrop, now);
     return sineLift(now);
   }
+  function isNight() {
+    return !!(stage.closest && stage.closest('.hero--night'));
+  }
+  var PLATE = [17, 34, 55, 1];
+  var EDGE = [68, 91, 102, 1];
+  var MID = [68, 91, 102, 0.4];
+  var G = [0, 217, 197, 1];
+  var G30 = [0, 217, 197, 0.3];
+  var G50 = [0, 217, 197, 0.5];
+  var CLEAR = [0, 217, 197, 0];
+  function mixColor(a, b, t) {
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    var ao = a[3] * (1 - t);
+    var bo = b[3] * t;
+    var o = ao + bo;
+    if (o < 0.001) return 'rgba(0,0,0,0)';
+    return (
+      'rgba(' +
+      Math.round((a[0] * ao + b[0] * bo) / o) +
+      ',' +
+      Math.round((a[1] * ao + b[1] * bo) / o) +
+      ',' +
+      Math.round((a[2] * ao + b[2] * bo) / o) +
+      ',' +
+      Math.round(o * 1000) / 1000 +
+      ')'
+    );
+  }
+  function paintPart(el, fillA, fillB, strokeA, strokeB, t) {
+    if (!el) return;
+    if (fillA && fillB) {
+      el.style.setProperty('fill', mixColor(fillA, fillB, t), 'important');
+      el.style.setProperty('fill-opacity', '1', 'important');
+    }
+    if (strokeA && strokeB) el.style.setProperty('stroke', mixColor(strokeA, strokeB, t), 'important');
+  }
+
+  function litLayer(el, kind) {
+    var key = kind === 'back' ? '_litBack' : '_litOver';
+    var node = el[key];
+    if (!node) {
+      node = el.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'path');
+      node.setAttribute('class', kind === 'back' ? 'lit-back' : 'lit-over');
+      el.parentNode.insertBefore(node, el);
+      el[key] = node;
+    }
+    var d = el.getAttribute('d');
+    if (d) node.setAttribute('d', d);
+    var tr = el.getAttribute('transform');
+    if (tr) node.setAttribute('transform', tr);
+    else node.removeAttribute('transform');
+    node.style.setProperty('stroke', 'none', 'important');
+    node.style.setProperty('pointer-events', 'none', 'important');
+    node.style.setProperty('transition', 'none', 'important');
+    return node;
+  }
+  function paintStack(el, strokeA, strokeB, t, alpha) {
+    if (!el || !el.parentNode) return;
+    var back = litLayer(el, 'back');
+    var over = litLayer(el, 'over');
+    if (alpha < 0) alpha = 0;
+    back.style.setProperty('fill', '#112237', 'important');
+    back.style.setProperty('fill-opacity', '1', 'important');
+    over.style.setProperty('fill', '#00d9c5', 'important');
+    over.style.setProperty('fill-opacity', String(Math.round(alpha * 1000) / 1000), 'important');
+    el.style.setProperty('fill', 'none', 'important');
+    el.style.setProperty('fill-opacity', '1', 'important');
+    if (strokeA && strokeB) el.style.setProperty('stroke', mixColor(strokeA, strokeB, t), 'important');
+  }
+  function paintGreenOver(el, alpha) {
+    if (!el || !el.parentNode) return;
+    var over = litLayer(el, 'over');
+    if (alpha < 0) alpha = 0;
+    over.style.setProperty('fill', '#00d9c5', 'important');
+    over.style.setProperty('fill-opacity', String(Math.round(alpha * 1000) / 1000), 'important');
+    el.style.setProperty('fill', 'none', 'important');
+  }
+  function clearOver(el) {
+    if (!el) return;
+    if (el._litBack && el._litBack.parentNode) el._litBack.parentNode.removeChild(el._litBack);
+    if (el._litOver && el._litOver.parentNode) el._litOver.parentNode.removeChild(el._litOver);
+    el._litBack = null;
+    el._litOver = null;
+  }
+  function clearPart(el) {
+    if (!el) return;
+    el.style.removeProperty('fill');
+    el.style.removeProperty('stroke');
+    el.style.removeProperty('fill-opacity');
+  }
+  function smoothStep(u) {
+    if (u < 0) u = 0;
+    if (u > 1) u = 1;
+    return u * u * (3 - 2 * u);
+  }
+  function makeBreath() {
+    return {
+      period: 6800 + Math.random() * 2400,
+      offset: Math.random() * 9200,
+      rise: 1800,
+      fall: 2200,
+    };
+  }
+  function breathAt(now, spec) {
+    if (reducedMotion()) return 0;
+    var t = (now + spec.offset) % spec.period;
+    if (t < spec.rise) return 0.8 * smoothStep(t / spec.rise);
+    if (t < spec.rise + spec.fall) return 0.8 * (1 - smoothStep((t - spec.rise) / spec.fall));
+    return 0;
+  }
+  function litAmount(tw, now, spec) {
+    var hover = tval(tw, now);
+    var breath = breathAt(now, spec);
+    return breath + (1 - breath) * hover;
+  }
+  var breathCable = makeBreath();
+  var breathCube = makeBreath();
+  var breathPads = makeBreath();
+  var hoverLit = tween(0, 280);
+  var nightDrawn = false;
+  function paintNight(now) {
+    nightDrawn = true;
+    if (hoverLit.to !== (hovering ? 1 : 0)) tset(hoverLit, hovering ? 1 : 0, now, 0);
+    var cube = litAmount(hoverLit, now, breathCube);
+    var slot = tval(hoverLit, now);
+    var line = litAmount(hoverLit, now, breathCable);
+    var pad = litAmount(hoverLit, now, breathPads);
+    var i;
+    for (i = 0; i < 3; i++) paintPart(greens[i], G30, G, null, null, cube);
+    paintPart(slotGlow, G30, G, null, null, slot);
+    cable.style.setProperty('fill', 'none', 'important');
+    paintPart(cable, null, null, G30, G, line);
+    for (i = 0; i < faces.length; i++) paintStack(faces[i], EDGE, G50, cube, 0.3 * cube);
+    for (i = 0; i < grids.length; i++) paintPart(grids[i], null, null, MID, G50, cube);
+    for (i = 0; i < pads.length; i++) {
+      pads[i].style.setProperty('fill', 'none', 'important');
+      paintGreenOver(pads[i], 0.3 * pad);
+    }
+    var nodes = g.querySelectorAll('.is-lit');
+    for (i = 0; i < nodes.length; i++) nodes[i].classList.remove('is-lit');
+    for (i = 0; i < faces.length; i++) faces[i].classList.remove('hi');
+    knob.sil.classList.remove('hi');
+  }
+  function clearNight() {
+    var list = [slotGlow, cable];
+    var i;
+    for (i = 0; i < greens.length; i++) list.push(greens[i]);
+    for (i = 0; i < faces.length; i++) list.push(faces[i]);
+    for (i = 0; i < grids.length; i++) list.push(grids[i]);
+    for (i = 0; i < pads.length; i++) list.push(pads[i]);
+    for (i = 0; i < list.length; i++) {
+      clearOver(list[i]);
+      clearPart(list[i]);
+    }
+  }
   const board = register(stage, function (_dt, now) {
     drawKnob(yFront + (TY - yFront) * tval(slide, now));
+    var alive = false;
     if (reducedMotion()) {
       drawCube(hovering ? -1.15 : 0);
-      return !tdone(slide, now);
+      alive = !tdone(slide, now);
+    } else {
+      if (resumeValue !== null && !hovering) {
+        var held = resumeValue;
+        resumeValue = null;
+        var unit = Math.max(-1, Math.min(1, held / 1.15));
+        floatEpoch = now - Math.asin(unit) * 560;
+        floatOn = true;
+      }
+      if (floatOn) {
+        drawCube(sineLift(now));
+        alive = true;
+      } else {
+        drawCube(tval(cubeDrop, now));
+        alive = !tdone(cubeDrop, now) || !tdone(slide, now);
+      }
     }
-    if (resumeValue !== null && !hovering) {
-      const held = resumeValue;
-      resumeValue = null;
-      const unit = Math.max(-1, Math.min(1, held / 1.15));
-      floatEpoch = now - Math.asin(unit) * 560;
-      floatOn = true;
+    if (isNight()) {
+      paintNight(now);
+      if (!reducedMotion()) alive = true;
+    } else if (nightDrawn) {
+      clearNight();
+      paint();
+      nightDrawn = false;
     }
-    if (floatOn) {
-      drawCube(sineLift(now));
-      return true;
-    }
-    drawCube(tval(cubeDrop, now));
-    return !tdone(cubeDrop, now) || !tdone(slide, now);
+    return alive;
   });
   bag.add(board.unregister);
 
   let lit = false;
   function paint() {
     greens.forEach(function (el) {
+      el.classList.toggle('is-lit', lit);
       el.style.fill = lit ? GREEN : '';
     });
     faces.forEach(function (el) {
       el.classList.toggle('hi', lit);
+      el.classList.toggle('is-lit', lit);
     });
+    var plates = g.querySelectorAll('.lit-plate');
+    var pi;
+    for (pi = 0; pi < plates.length; pi++) plates[pi].classList.toggle('is-lit', lit);
     knob.sil.classList.toggle('hi', lit);
+    cable.classList.toggle('is-lit', lit);
+    cable.style.fill = 'none';
     cable.style.stroke = lit ? '#00D9C5' : '#A4A4AC';
     read.textContent = lit ? '亮' : 'rest';
   }
@@ -502,7 +690,11 @@ function mount(ref) {
     }
     lit = on;
     tset(slide, on ? 1 : 0, now, 0);
-    paint();
+    var gameTile =
+      stage.closest && stage.closest('.hero') && stage.closest('.hero').querySelector('.studio-tile--game');
+    if (gameTile) gameTile.classList.toggle('is-linked', !!(on && isNight()));
+    if (isNight()) tset(hoverLit, on ? 1 : 0, now, 0);
+    else paint();
     board.wake();
   }
   bag.add(

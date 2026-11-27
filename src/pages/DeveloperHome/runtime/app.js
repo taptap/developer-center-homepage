@@ -341,7 +341,7 @@ window.startDeveloperHome = function () {
 
   var tabButtons = document.querySelectorAll('.browser__tabs button');
   var views = document.querySelectorAll('.browser__view');
-  var currentPane = 'enable';
+  var currentPane = 'manage';
   var leaveTimer = 0;
   function showPane(name) {
     var i;
@@ -414,11 +414,7 @@ window.startDeveloperHome = function () {
     if (!autoStarted) return;
     autoTimer = window.setInterval(function () {
       if (autoPaused) return;
-      if (document.querySelector('.hero.hero--split')) {
-        if (currentPane !== 'manage') showPane('manage');
-        return;
-      }
-      showPane(currentPane === 'enable' ? 'manage' : 'enable');
+      if (currentPane !== 'manage') showPane('manage');
     }, 5000);
   }
   function browserMid() {
@@ -483,8 +479,29 @@ window.startDeveloperHome = function () {
     }, 1600);
   }
   var viewBtn = document.getElementById('viewPrompt');
+  var copyToast = document.getElementById('copyToast');
+  var copyToastTimer = 0;
+  var copyToastHideTimer = 0;
+  function showCopyToast() {
+    if (!copyToast) copyToast = document.getElementById('copyToast');
+    if (!copyToast) return;
+    window.clearTimeout(copyToastTimer);
+    window.clearTimeout(copyToastHideTimer);
+    copyToast.classList.remove('is-in');
+    copyToast.classList.remove('is-out');
+    void copyToast.offsetWidth;
+    copyToast.classList.add('is-in');
+    copyToastTimer = window.setTimeout(function () {
+      copyToast.classList.remove('is-in');
+      copyToast.classList.add('is-out');
+      copyToastHideTimer = window.setTimeout(function () {
+        copyToast.classList.remove('is-out');
+      }, 320);
+    }, 2420);
+  }
   function copyPrompt() {
     function done(ok) {
+      if (ok) showCopyToast();
       if (!copyBtn && !copyPlain) return;
       window.clearTimeout(copyTimer);
       window.clearTimeout(tipTimer);
@@ -542,26 +559,14 @@ window.startDeveloperHome = function () {
     ta.parentNode.removeChild(ta);
     done(ok);
   }
-  var copyStudio = document.getElementById('copyPromptStudio');
-  var copyStudioLabel = copyStudio ? copyStudio.querySelector('.studio-copy__label') : null;
-  var copyStudioDefault = copyStudioLabel ? copyStudioLabel.textContent : '';
-  var copyStudioTimer = 0;
-  function setStudioCopied(ok) {
-    if (!copyStudio || !copyStudioLabel) return;
-    window.clearTimeout(copyStudioTimer);
-    copyStudioLabel.textContent = ok ? '已复制 Prompt' : '复制失败';
-    copyStudioTimer = window.setTimeout(function () {
-      copyStudioLabel.textContent = copyStudioDefault;
-    }, 1600);
-  }
   if (copyBtn) copyBtn.onclick = copyPrompt;
   if (copyPlain) copyPlain.onclick = copyPrompt;
-  if (copyStudio) {
-    copyStudio.onclick = function () {
-      copyPrompt();
-      setStudioCopied(true);
-    };
-  }
+  document.addEventListener('click', function (event) {
+    var node = event.target;
+    if (node && node.closest) node = node.closest('#copyPromptStudio');
+    if (!node) return;
+    copyPrompt();
+  });
   var ideaBtns = document.querySelectorAll("[data-action='preview-idea']");
   var ib;
   for (ib = 0; ib < ideaBtns.length; ib++) {
@@ -852,6 +857,23 @@ window.startDeveloperHome = function () {
       var heroRect = hero.getBoundingClientRect();
       return { x: x - heroRect.left, y: y - heroRect.top };
     }
+    function placeInHero(el) {
+      var x = 0;
+      var y = 0;
+      var node = el;
+      while (node && node !== hero) {
+        x += node.offsetLeft;
+        y += node.offsetTop;
+        node = node.offsetParent;
+      }
+      return {
+        left: x,
+        top: y,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        bottom: y + el.offsetHeight,
+      };
+    }
     function frame() {
       if (!hero.classList.contains('hero--studio')) {
         window.requestAnimationFrame(frame);
@@ -878,18 +900,36 @@ window.startDeveloperHome = function () {
       var d = local(rightFrom, rightFrom.right, rightFrom.top + rightFrom.height / 2);
       var e = local(rightBox, rightBox.left + rightBox.width / 2, rightBox.top + rightBox.height / 2);
       var f = local(buttonBox, buttonBox.right - 18, buttonBox.top + buttonBox.height / 2);
-      var key = [a, b, c, d, e, f]
-        .map(function (pt) {
-          return round(pt.x) + ',' + round(pt.y);
-        })
-        .join('|');
+      var endKey = '';
+      if (hero.classList.contains('hero--board') && hero.classList.contains('hero--night')) {
+        var cardNow = document.querySelector('.prompt-deck__card');
+        var headNow = document.querySelector('#publish h2');
+        if (cardNow && headNow) {
+          var cardNowBox = placeInHero(cardNow);
+          var headNowBox = placeInHero(headNow);
+          endKey =
+            '|' +
+            round(cardNowBox.bottom) +
+            ',' +
+            round(headNowBox.top) +
+            ',' +
+            round(cardNowBox.left + cardNowBox.width / 2);
+        }
+      }
+      var key =
+        [a, b, c, d, e, f]
+          .map(function (pt) {
+            return round(pt.x) + ',' + round(pt.y);
+          })
+          .join('|') + endKey;
+      var viewBox = '0 0 ' + hero.clientWidth + ' ' + hero.clientHeight;
+      if (svg.getAttribute('viewBox') !== viewBox) svg.setAttribute('viewBox', viewBox);
       if (key !== last) {
-        svg.setAttribute('viewBox', '0 0 ' + hero.clientWidth + ' ' + hero.clientHeight);
         if (hero.classList.contains('hero--board')) {
           var boardY = b.y;
           var leftFig = document.querySelector('.hl-fig--left');
           var rightFig = document.querySelector('.hl-fig--right');
-          var services = document.querySelector('.studio-services ul');
+          var services = document.querySelector('.prompt-deck__card') || document.querySelector('.studio-services ul');
           var leftEdge = leftFig ? leftFig.getBoundingClientRect() : leftFrom;
           var rightEdge = rightFig ? rightFig.getBoundingClientRect() : rightFrom;
           var tileMid = leftBox.top + leftBox.height / 2;
@@ -941,8 +981,39 @@ window.startDeveloperHome = function () {
             var servicesBox = services.getBoundingClientRect();
             var times = document.querySelector('.studio-times');
             var timesBox = times ? times.getBoundingClientRect() : buttonBox;
-            var downFrom = local(timesBox, timesBox.left + timesBox.width / 2, timesBox.bottom + 20);
+            var downFrom = local(timesBox, timesBox.left + timesBox.width / 2, timesBox.bottom + 24);
             var downTo = local(servicesBox, servicesBox.left + servicesBox.width / 2, servicesBox.top);
+            var extendSvg = document.querySelector('.studio-wires--extend');
+            var extendPath = extendSvg && extendSvg.querySelector("[data-studio-wire='down-extend']");
+            var extendBeam = extendSvg && extendSvg.querySelector("[data-studio-beam='down-extend']");
+            var endHalo = extendSvg && extendSvg.querySelector("[data-studio-end='halo']");
+            var endCore = extendSvg && extendSvg.querySelector("[data-studio-end='core']");
+            if (hero.classList.contains('hero--night')) {
+              var heading = document.querySelector('#publish h2');
+              if (heading && extendSvg) {
+                var cardPlace = placeInHero(services);
+                var headPlace = placeInHero(heading);
+                var endY = cardPlace.bottom + (headPlace.top - cardPlace.bottom) * 0.42;
+                var outFrom = { x: cardPlace.left + cardPlace.width / 2, y: cardPlace.bottom - 1 };
+                var endPt = { x: cardPlace.left + cardPlace.width / 2, y: endY };
+                var outD =
+                  'M ' + round(outFrom.x) + ' ' + round(outFrom.y) + ' L ' + round(endPt.x) + ' ' + round(endPt.y);
+                extendSvg.setAttribute('viewBox', viewBox);
+                if (extendPath) extendPath.setAttribute('d', outD);
+                if (extendBeam) extendBeam.setAttribute('d', outD);
+                if (endHalo) {
+                  endHalo.setAttribute('cx', String(round(endPt.x)));
+                  endHalo.setAttribute('cy', String(round(endPt.y)));
+                }
+                if (endCore) {
+                  endCore.setAttribute('cx', String(round(endPt.x)));
+                  endCore.setAttribute('cy', String(round(endPt.y)));
+                }
+              }
+            } else if (extendPath) {
+              extendPath.setAttribute('d', '');
+              if (extendBeam) extendBeam.setAttribute('d', '');
+            }
             downPath.setAttribute(
               'd',
               'M ' + round(downFrom.x) + ' ' + round(downFrom.y) + ' L ' + round(downTo.x) + ' ' + round(downTo.y),
@@ -1012,40 +1083,33 @@ window.startDeveloperHome = function () {
     window.requestAnimationFrame(frame);
   }
   bindStudioWires();
-  var browserSlot = document.getElementById('browserSlot');
-  var browserFrame = document.getElementById('browserFrame');
-  function layoutResRail() {
-    var rail = document.querySelector('.res-rail');
-    if (!rail) return;
-    var items = rail.getElementsByTagName('a');
-    var count = items.length;
-    if (count < 2) return;
-    var widths = [];
-    var total = 0;
-    var i;
-    for (i = 0; i < count; i++) {
-      widths.push(items[i].offsetWidth);
-      total += widths[i];
+  function bindHeroGlow() {
+    var last = '';
+    function frame() {
+      var hero = document.querySelector('.hero--night');
+      var glow = document.querySelector('.hero-glow');
+      var title = hero && hero.querySelector('h1');
+      if (hero && glow && title) {
+        var heroBox = hero.getBoundingClientRect();
+        var titleBox = title.getBoundingClientRect();
+        var top = Math.round((titleBox.bottom - heroBox.top - 80 - 483.5) * 10) / 10;
+        var next = top + 'px';
+        if (next !== last) {
+          glow.style.top = next;
+          last = next;
+        }
+      }
+      window.requestAnimationFrame(frame);
     }
-    var avail = rail.clientWidth;
-    var minGap = 46;
-    var gaps = count - 1;
-    var gap = minGap;
-    var spread = total + minGap * gaps <= avail;
-    if (spread) gap = (avail - total) / gaps;
-    for (i = 0; i < count; i++) {
-      items[i].style.marginRight = spread && i === count - 1 ? '0px' : gap + 'px';
-    }
-    if (spread && items[count - 1].offsetTop !== items[0].offsetTop) {
-      for (i = 0; i < count; i++) items[i].style.marginRight = minGap + 'px';
-    }
+    window.requestAnimationFrame(frame);
   }
-  layoutResRail();
-  window.addEventListener('resize', layoutResRail);
-
+  bindHeroGlow();
   function fitBrowser() {
+    var browserSlot = document.getElementById('browserSlot');
+    var browserFrame = document.getElementById('browserFrame');
     if (!browserSlot || !browserFrame) return;
     var avail = browserSlot.clientWidth;
+    if (!avail) return;
     var design = 1160;
     var scale = avail / design;
     browserFrame.style.webkitTransform = 'scale(' + scale + ')';
@@ -1163,6 +1227,7 @@ window.startDeveloperHome = function () {
     var head = 0;
     var busy = false;
     var nodes = [];
+    var flowPlates = [];
     function showPad(n) {
       return n < 10 ? '0' + n : String(n);
     }
@@ -1175,12 +1240,17 @@ window.startDeveloperHome = function () {
       var card = make('article', 'sc-card');
       var stage = make('div', 'sc-stage');
       var bg = make('img', 'sc-bg');
-      bg.src = item.image;
       bg.alt = '';
       var art = make('div', 'sc-art');
       var photo = make('img');
-      photo.src = item.image;
       photo.alt = item.title + '游戏展示图';
+      if (!showcaseFlows() || item.id === deck[0].id) {
+        bg.src = item.image;
+        photo.src = item.image;
+      } else {
+        bg.setAttribute('data-src', item.image);
+        photo.setAttribute('data-src', item.image);
+      }
       art.appendChild(photo);
       var copy = make('div', 'sc-copy');
       var meta = make('div', 'sc-meta');
@@ -1218,8 +1288,11 @@ window.startDeveloperHome = function () {
       copy.appendChild(desc);
       copy.appendChild(stat);
       var veil = make('div', 'sc-veil');
+      var wash = make('div', 'sc-wash');
+      wash.setAttribute('aria-hidden', 'true');
       stage.appendChild(bg);
       stage.appendChild(art);
+      stage.appendChild(wash);
       stage.appendChild(copy);
       stage.appendChild(meta);
       stage.appendChild(link);
@@ -1272,6 +1345,7 @@ window.startDeveloperHome = function () {
                 '--sc-left',
                 'rgba(' + shadeRed + ', ' + shadeGreen + ', ' + shadeBlue + ', 0.92)',
               );
+              noteShade(node);
             } catch (err) {}
           }
           if (image.complete && image.naturalWidth) readShade();
@@ -1305,14 +1379,20 @@ window.startDeveloperHome = function () {
     function stackIsVertical() {
       return window.innerWidth < 960;
     }
+    function showcaseFlows() {
+      return showRoot.className.indexOf('mod-show--flow') !== -1;
+    }
+    function stackPeeksTop() {
+      return showcaseFlows() || stackIsVertical();
+    }
     function setOrigin(node, which) {
       var value = '50% 50%';
-      if (which !== 'center') value = stackIsVertical() ? '50% 100%' : '100% 50%';
+      if (which !== 'center') value = stackPeeksTop() ? '50% 100%' : '100% 50%';
       node.style.webkitTransformOrigin = value;
       node.style.transformOrigin = value;
     }
     function poseFor(slot) {
-      var vertical = stackIsVertical();
+      var vertical = stackPeeksTop();
       var size = vertical ? stack.clientHeight || 500 : stack.clientWidth || 889;
       var step = vertical ? 14 : 42;
       var scale = 1 - slot * 0.05;
@@ -1325,12 +1405,163 @@ window.startDeveloperHome = function () {
       var slot = folder.parentNode.getBoundingClientRect();
       var dx = slot.left + slot.width / 2 - (stackRect.left + stackRect.width / 2);
       var dy = slot.top + slot.height / 2 - (stackRect.top + stackRect.height / 2);
+      if (showcaseFlows()) dy += 18;
       var fit = Math.min(slot.width / stackRect.width, slot.height / stackRect.height) * 0.9;
       return 'translate(' + dx + 'px,' + dy + 'px) scale(' + fit + ')';
     }
-    function fitStack() {
+    function folderFit() {
+      var stackRect = stack.getBoundingClientRect();
+      var slot = folder.parentNode.getBoundingClientRect();
+      if (!stackRect.width || !stackRect.height || !slot.width || !slot.height) return 1;
+      return Math.min(slot.width / stackRect.width, slot.height / stackRect.height) * 0.9;
+    }
+    function folderScale() {
+      if (!window.getComputedStyle) return 1;
+      var value = window.getComputedStyle(folder).transform;
+      if (!value || value === 'none') return 1;
+      var open = value.indexOf('matrix(');
+      if (open < 0) return 1;
+      var scale = parseFloat(value.slice(open + 7));
+      return scale || 1;
+    }
+    function tuckedRadius() {
+      var fit = folderFit();
+      if (!fit || fit >= 1) return '';
+      var sheet = 14;
+      var sample = folder.parentNode.getElementsByClassName('sc-folder__sheet')[0];
+      if (sample && window.getComputedStyle) {
+        var parsed = parseFloat(window.getComputedStyle(sample).borderTopLeftRadius);
+        if (parsed) sheet = parsed;
+      }
+      return (sheet * folderScale()) / fit + 'px';
+    }
+    function setStageRadius(node, radius, animate, ms) {
+      var stage = node.getElementsByClassName('sc-stage')[0];
+      if (!stage) return;
+      var duration = (typeof ms === 'number' ? ms : motionMs) / 1000;
+      var timing = animate ? 'border-radius ' + duration + 's cubic-bezier(.22,.61,.36,1)' : 'none';
+      stage.style.webkitTransition = timing;
+      stage.style.transition = timing;
+      stage.style.borderRadius = radius;
+    }
+    function clearStageRadius(node) {
+      setStageRadius(node, '', false);
+    }
+    function placeShowcasePicks() {
+      var head = showRoot.querySelector('.show-head');
+      var row = stack.parentNode;
+      if (!picks || !head || !row) return;
+      if (showcaseFlows()) {
+        if (picks.parentNode !== head) head.appendChild(picks);
+      } else if (picks.parentNode !== row) row.appendChild(picks);
+    }
+    function placeFlowFolder() {
+      var row = stack.parentNode;
+      var wrap = folder ? folder.parentNode : null;
+      var side = showRoot.querySelector('.sc-side');
+      var lid = showRoot.querySelector('.sc-folder__lid');
+      if (!row || !wrap || !side || !lid) return;
+      if (lid.className.indexOf('is-flow-lid') >= 0) lid.className = lid.className.replace(' is-flow-lid', '');
+      if (lid.parentNode !== wrap) wrap.appendChild(lid);
+      if (showcaseFlows()) {
+        if (wrap.parentNode !== row) row.appendChild(wrap);
+      } else if (wrap.parentNode !== side) side.appendChild(wrap);
+    }
+    function resetFlowBg(row) {
+      var bg = row.getElementsByClassName('sc-flow-bg')[0];
+      if (!bg) return;
+      bg.style.left = '';
+      bg.style.marginLeft = '';
+      row.style.minHeight = '';
+    }
+    function placeFlowBg(row) {
+      var bg = row.getElementsByClassName('sc-flow-bg')[0];
+      if (!bg) return;
+      var rowRect = row.getBoundingClientRect();
+      var shift = Math.round(window.innerWidth / 2 - (rowRect.left + rowRect.width / 2));
+      bg.style.left = '50%';
+      bg.style.marginLeft = shift - 750 + 'px';
+    }
+    function fitFlowStack() {
       var row = stack.parentNode;
       if (!row) return;
+      var width = row.clientWidth;
+      if (!width) return;
+      placeFlowBg(row);
+      var portrait = window.innerWidth < 768;
+      var designW = 960;
+      var designH = 495;
+      var stackW = designW;
+      if (stackW > width) stackW = width;
+      var h = Math.round((stackW * designH) / designW);
+      if (portrait) {
+        stackW = width;
+        var photoH = Math.round((stackW * 9) / 16);
+        h = photoH + 248;
+        stack.style.setProperty('--sc-photo-h', photoH + 'px');
+        stack.style.setProperty('--sc-copy-top', photoH - 48 + 'px');
+      }
+      if (stack.classList) {
+        if (portrait) {
+          stack.classList.add('is-portrait');
+          stack.classList.remove('is-wide');
+        } else {
+          stack.classList.remove('is-portrait');
+          stack.classList.remove('is-wide');
+        }
+      }
+      var bottomRoom = 220;
+      var topRoom = 56;
+      if (window.getComputedStyle) {
+        var parsed = parseFloat(window.getComputedStyle(stack).bottom);
+        if (parsed > 0) bottomRoom = parsed;
+      }
+      var bg = row.getElementsByClassName('sc-flow-bg')[0];
+      var bgH = 780;
+      if (bg && bg.naturalWidth) bgH = Math.round((1500 * bg.naturalHeight) / bg.naturalWidth);
+      var need = h + topRoom + bottomRoom;
+      row.style.minHeight = (bgH > need ? bgH : need) + 'px';
+      stack.style.webkitFlex = '0 0 auto';
+      stack.style.flex = '0 0 auto';
+      stack.style.width = stackW + 'px';
+      stack.style.height = h + 'px';
+      stack.style.marginLeft = '-' + Math.round(stackW / 2) + 'px';
+      row.style.paddingTop = '0px';
+      if (!picks) return;
+      picks.style.display = '';
+      picks.style.width = 'auto';
+      picks.style.height = 'auto';
+      picks.style.marginLeft = '';
+      var buttons = picks.getElementsByTagName('button');
+      var n = buttons.length;
+      var gap = 4;
+      var size = 92;
+      if (window.innerWidth <= 980) {
+        var avail = showRoot.querySelector('.show-head');
+        var room = avail ? avail.clientWidth : width;
+        size = Math.floor((room - gap * (n - 1)) / n);
+        if (size > 92) size = 92;
+        if (size < 58) size = 58;
+      }
+      var bi;
+      for (bi = 0; bi < n; bi++) {
+        buttons[bi].style.width = size + 'px';
+        buttons[bi].style.height = size + 'px';
+        buttons[bi].style.marginTop = '0px';
+        buttons[bi].style.marginBottom = '0px';
+        buttons[bi].style.marginLeft = bi === 0 ? '0px' : gap + 'px';
+      }
+    }
+    function fitStack() {
+      placeShowcasePicks();
+      placeFlowFolder();
+      if (showcaseFlows()) {
+        fitFlowStack();
+        return;
+      }
+      var row = stack.parentNode;
+      if (!row) return;
+      resetFlowBg(row);
       var vertical = stackIsVertical();
       var sidePeek = 126;
       var gutter = 44;
@@ -1368,6 +1599,8 @@ window.startDeveloperHome = function () {
       for (bi = 0; bi < n; bi++) {
         buttons[bi].style.width = size + 'px';
         buttons[bi].style.height = size + 'px';
+        buttons[bi].style.marginTop = '0px';
+        buttons[bi].style.marginLeft = '0px';
         buttons[bi].style.marginBottom = bi === n - 1 ? '0px' : gap + 'px';
       }
     }
@@ -1393,10 +1626,255 @@ window.startDeveloperHome = function () {
         }
       }
     }
+    function parseColor(value) {
+      var hex = value ? /^#([0-9a-fA-F]{6})$/.exec(value.trim()) : null;
+      if (hex) {
+        return [parseInt(hex[1].slice(0, 2), 16), parseInt(hex[1].slice(2, 4), 16), parseInt(hex[1].slice(4, 6), 16)];
+      }
+      var rgb = value ? /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(value) : null;
+      if (!rgb) return null;
+      return [parseInt(rgb[1], 10), parseInt(rgb[2], 10), parseInt(rgb[3], 10)];
+    }
+    function mixGray(rgb, amount) {
+      var keep = 1 - amount;
+      return [
+        Math.round(rgb[0] * keep + 243 * amount),
+        Math.round(rgb[1] * keep + 244 * amount),
+        Math.round(rgb[2] * keep + 246 * amount),
+      ];
+    }
+    function rgbText(rgb) {
+      return 'rgb(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ')';
+    }
+    function plateColor(rgb, depth) {
+      var amount = depth * 0.3;
+      if (amount > 0.9) amount = 0.9;
+      return mixGray(rgb, amount);
+    }
+    function cardLeft(node) {
+      var stage = node.getElementsByClassName('sc-stage')[0];
+      var value = stage ? stage.style.getPropertyValue('--sc-left') : '';
+      return parseColor(value) || [8, 14, 27];
+    }
+    function cardWash(node) {
+      return node.getElementsByClassName('sc-wash')[0];
+    }
+    function setWashInstant(node, opacity, color) {
+      var wash = cardWash(node);
+      if (!wash) return;
+      wash.style.webkitTransition = 'none';
+      wash.style.transition = 'none';
+      if (color) wash.style.backgroundColor = color;
+      wash.style.opacity = String(opacity);
+    }
+    function fadeWash(node, opacity, ms) {
+      var wash = cardWash(node);
+      if (!wash) return;
+      var seconds = ms / 1000;
+      var timing = 'opacity ' + seconds + 's ease';
+      wash.style.webkitTransition = timing;
+      wash.style.transition = timing;
+      wash.style.opacity = String(opacity);
+    }
+    function setInfoOpacity(node, opacity, animate, ms) {
+      var names = ['sc-copy', 'sc-meta', 'sc-link'];
+      var duration = (typeof ms === 'number' ? ms : 360) / 1000;
+      var timing = animate ? 'opacity ' + duration + 's ease' : 'none';
+      var i;
+      var part;
+      for (i = 0; i < names.length; i++) {
+        part = node.getElementsByClassName(names[i])[0];
+        if (!part) continue;
+        if (opacity === '') {
+          part.style.webkitTransition = '';
+          part.style.transition = '';
+          part.style.opacity = '';
+          continue;
+        }
+        part.style.webkitTransition = timing;
+        part.style.transition = timing;
+        part.style.opacity = String(opacity);
+      }
+    }
+    function ensureFlowPlates() {
+      var i;
+      var plate;
+      if (flowPlates.length || !stack) return;
+      for (i = 0; i < 3; i++) {
+        plate = make('div', 'sc-plate');
+        plate.setAttribute('aria-hidden', 'true');
+        stack.insertBefore(plate, stack.firstChild);
+        flowPlates.push(plate);
+      }
+    }
+    function setPlateMotion(node, animate, ms) {
+      var duration;
+      var fade;
+      var value;
+      if (!animate) {
+        node.style.webkitTransition = 'none';
+        node.style.transition = 'none';
+        return;
+      }
+      duration = (typeof ms === 'number' ? ms : motionMs) / 1000;
+      fade = Math.min(0.45, duration);
+      value =
+        'transform ' +
+        duration +
+        's cubic-bezier(.22,.61,.36,1), background-color ' +
+        duration +
+        's ease, opacity ' +
+        fade +
+        's ease';
+      node.style.webkitTransition = value.replace('transform ', '-webkit-transform ');
+      node.style.transition = value;
+    }
+    function placeFlowPlates(rgb, animate, ms) {
+      var p;
+      ensureFlowPlates();
+      for (p = 0; p < flowPlates.length; p++) {
+        setPlateMotion(flowPlates[p], animate, ms);
+        setOrigin(flowPlates[p], 'right');
+        flowPlates[p].style.opacity = '1';
+        flowPlates[p].style.zIndex = String(7 - p);
+        flowPlates[p].style.backgroundColor = rgbText(plateColor(rgb, p + 1));
+        setTransform(flowPlates[p], poseFor(p + 1));
+      }
+    }
+    function noteShade(stage) {
+      var frontStage;
+      if (!showcaseFlows() || busy || !nodes.length) return;
+      frontStage = nodes[head].getElementsByClassName('sc-stage')[0];
+      if (frontStage !== stage) return;
+      placeFlowPlates(cardLeft(nodes[head]), false);
+    }
+    function layoutFlow(animate, skipIndex, ms) {
+      var i;
+      var node;
+      var rel;
+      ensureFlowPlates();
+      for (i = 0; i < nodes.length; i++) {
+        if (i === skipIndex) continue;
+        if (nodes[i].getAttribute('data-filing') === '1') continue;
+        node = nodes[i];
+        rel = (i - head + deck.length) % deck.length;
+        setTransition(node, animate, ms);
+        setOrigin(node, 'right');
+        setWashInstant(node, 0);
+        setInfoOpacity(node, '', false);
+        if (rel === 0) {
+          node.style.opacity = '1';
+          node.style.zIndex = '8';
+          node.style.pointerEvents = 'auto';
+          node.className = 'sc-card is-front';
+          setTransform(node, poseFor(0));
+        } else {
+          node.style.opacity = '0';
+          node.style.zIndex = '0';
+          node.style.pointerEvents = 'none';
+          node.className = 'sc-card';
+          setTransform(node, poseFor(4));
+        }
+      }
+      placeFlowPlates(cardLeft(nodes[head]), animate, ms);
+    }
+    function fileFrontFlow(duration, nextIndex) {
+      var frontIndex = head;
+      var incomingIndex = nextIndex >= 0 ? nextIndex : (frontIndex + 1) % deck.length;
+      var front;
+      var incoming;
+      var fromRgb;
+      var toRgb;
+      var fadeMs;
+      var back;
+      var mid;
+      var rear;
+      if (incomingIndex === frontIndex) return;
+      front = nodes[frontIndex];
+      incoming = nodes[incomingIndex];
+      loadDeferredCovers(incoming);
+      fromRgb = cardLeft(front);
+      toRgb = cardLeft(incoming);
+      fadeMs = duration;
+      busy = true;
+      liftStack(true);
+      stack.offsetWidth;
+      holdFolderOpen();
+      ensureFlowPlates();
+      front.className = 'sc-card';
+      front.style.pointerEvents = 'none';
+      front.style.zIndex = '30';
+      setOrigin(front, 'center');
+      setTransition(front, true, duration);
+      setStageRadius(front, tuckedRadius(), true, duration);
+      setTransform(front, folderPose());
+      setTransition(incoming, false);
+      setOrigin(incoming, 'right');
+      incoming.className = 'sc-card';
+      incoming.style.pointerEvents = 'none';
+      incoming.style.opacity = '1';
+      incoming.style.zIndex = '8';
+      setTransform(incoming, poseFor(1));
+      setWashInstant(incoming, 1, rgbText(plateColor(fromRgb, 1)));
+      setInfoOpacity(incoming, 0, false);
+      back = flowPlates[0];
+      mid = flowPlates[1];
+      rear = flowPlates[2];
+      setPlateMotion(back, false);
+      back.style.opacity = '1';
+      back.style.zIndex = '4';
+      back.style.backgroundColor = rear.style.backgroundColor || rgbText(plateColor(fromRgb, 3));
+      setOrigin(back, 'right');
+      setTransform(back, poseFor(3));
+      incoming.offsetWidth;
+      var incomingWash = cardWash(incoming);
+      if (incomingWash) incomingWash.offsetWidth;
+      setTransition(incoming, true, duration);
+      setTransform(incoming, poseFor(0));
+      fadeWash(incoming, 0, fadeMs);
+      setInfoOpacity(incoming, 1, true, fadeMs);
+      setPlateMotion(mid, true, duration);
+      mid.style.zIndex = '7';
+      mid.style.backgroundColor = rgbText(plateColor(toRgb, 1));
+      setOrigin(mid, 'right');
+      setTransform(mid, poseFor(1));
+      setPlateMotion(rear, true, duration);
+      rear.style.zIndex = '6';
+      rear.style.backgroundColor = rgbText(plateColor(toRgb, 2));
+      setOrigin(rear, 'right');
+      setTransform(rear, poseFor(2));
+      setPlateMotion(back, true, duration);
+      back.style.zIndex = '5';
+      back.style.backgroundColor = rgbText(plateColor(toRgb, 3));
+      setOrigin(back, 'right');
+      setTransform(back, poseFor(3));
+      flowPlates = [mid, rear, back];
+      head = incomingIndex;
+      updateMeta();
+      window.setTimeout(function () {
+        busy = false;
+        clearStageRadius(front);
+        incoming.className = 'sc-card is-front';
+        setInfoOpacity(incoming, '', false);
+        setWashInstant(incoming, 0);
+        layout(false, -1);
+        liftStack(false);
+        releaseFolderSoon();
+      }, duration + 40);
+    }
     function layout(animate, skipIndex, ms) {
+      if (folder) {
+        folder.setAttribute('aria-label', showcaseFlows() ? '取出上一张卡片' : '收进最上层的卡片');
+      }
+      if (showcaseFlows()) {
+        layoutFlow(animate, skipIndex, ms);
+        return;
+      }
+      loadDeferredCovers(stack);
       var i, rel, node;
       for (i = 0; i < nodes.length; i++) {
         if (i === skipIndex) continue;
+        if (nodes[i].getAttribute('data-filing') === '1') continue;
         node = nodes[i];
         rel = (i - head + deck.length) % deck.length;
         setTransition(node, animate, ms);
@@ -1439,8 +1917,12 @@ window.startDeveloperHome = function () {
         setFolderOpen(false);
       }, 2000);
     }
-    function fileFront(ms, done) {
+    function fileFront(ms, done, nextHead) {
       if (busy || !stack || !folder) return;
+      if (showcaseFlows()) {
+        fileFrontFlow(typeof ms === 'number' ? ms : motionMs, typeof nextHead === 'number' ? nextHead : -1);
+        return;
+      }
       busy = true;
       liftStack(true);
       stack.offsetWidth;
@@ -1453,12 +1935,14 @@ window.startDeveloperHome = function () {
       front.style.zIndex = '30';
       setOrigin(front, 'center');
       setTransition(front, true, duration);
+      if (showcaseFlows()) setStageRadius(front, tuckedRadius(), true, duration);
       setTransform(front, folderPose());
       head = (head + 1) % deck.length;
       layout(true, frontIndex, duration);
       updateMeta();
       window.setTimeout(function () {
         busy = false;
+        if (showcaseFlows()) clearStageRadius(front);
         layout(false, -1);
         if (done) done();
         else {
@@ -1467,8 +1951,102 @@ window.startDeveloperHome = function () {
         }
       }, duration + 40);
     }
+    function fileBackFlow(duration) {
+      var frontIndex = head;
+      var incomingIndex = (frontIndex + deck.length - 1) % deck.length;
+      var front;
+      var incoming;
+      var toRgb;
+      var fadeMs;
+      var nearPlate;
+      var midPlate;
+      var farPlate;
+      if (incomingIndex === frontIndex) return;
+      front = nodes[frontIndex];
+      incoming = nodes[incomingIndex];
+      loadDeferredCovers(incoming);
+      toRgb = cardLeft(incoming);
+      fadeMs = duration;
+      busy = true;
+      liftStack(true);
+      stack.offsetWidth;
+      holdFolderOpen();
+      ensureFlowPlates();
+      nearPlate = flowPlates[0];
+      midPlate = flowPlates[1];
+      farPlate = flowPlates[2];
+      setTransition(incoming, false);
+      setOrigin(incoming, 'center');
+      incoming.className = 'sc-card';
+      incoming.style.opacity = '1';
+      incoming.style.zIndex = '30';
+      incoming.style.pointerEvents = 'none';
+      setTransform(incoming, folderPose());
+      setStageRadius(incoming, tuckedRadius(), false);
+      setWashInstant(incoming, 0);
+      setInfoOpacity(incoming, 0, false);
+      setTransition(front, false);
+      setOrigin(front, 'right');
+      front.className = 'sc-card';
+      front.style.pointerEvents = 'none';
+      front.style.zIndex = '8';
+      setWashInstant(front, 0, rgbText(plateColor(toRgb, 1)));
+      setInfoOpacity(front, 1, false);
+      setPlateMotion(farPlate, false);
+      farPlate.style.opacity = '1';
+      farPlate.style.zIndex = '4';
+      farPlate.style.backgroundColor = nearPlate.style.backgroundColor || rgbText(plateColor(toRgb, 1));
+      setOrigin(farPlate, 'right');
+      setTransform(farPlate, poseFor(1));
+      incoming.offsetWidth;
+      var frontWash = cardWash(front);
+      if (frontWash) frontWash.offsetWidth;
+      setTransition(incoming, true, duration);
+      setStageRadius(incoming, '24px', true, duration);
+      setTransform(incoming, poseFor(0));
+      setInfoOpacity(incoming, 1, true, fadeMs);
+      setTransition(front, true, duration);
+      setTransform(front, poseFor(1));
+      fadeWash(front, 1, fadeMs);
+      setInfoOpacity(front, 0, true, fadeMs);
+      setPlateMotion(nearPlate, true, duration);
+      nearPlate.style.zIndex = '6';
+      nearPlate.style.backgroundColor = rgbText(plateColor(toRgb, 2));
+      setOrigin(nearPlate, 'right');
+      setTransform(nearPlate, poseFor(2));
+      setPlateMotion(midPlate, true, duration);
+      midPlate.style.zIndex = '5';
+      midPlate.style.backgroundColor = rgbText(plateColor(toRgb, 3));
+      setOrigin(midPlate, 'right');
+      setTransform(midPlate, poseFor(3));
+      setPlateMotion(farPlate, true, duration);
+      farPlate.style.zIndex = '4';
+      farPlate.style.backgroundColor = rgbText(plateColor(toRgb, 1));
+      setOrigin(farPlate, 'right');
+      setTransform(farPlate, poseFor(1));
+      flowPlates = [farPlate, nearPlate, midPlate];
+      head = incomingIndex;
+      updateMeta();
+      window.setTimeout(function () {
+        busy = false;
+        clearStageRadius(incoming);
+        incoming.className = 'sc-card is-front';
+        incoming.style.pointerEvents = 'auto';
+        setInfoOpacity(incoming, '', false);
+        setWashInstant(incoming, 0);
+        setInfoOpacity(front, '', false);
+        setWashInstant(front, 0);
+        layout(false, -1);
+        liftStack(false);
+        releaseFolderSoon();
+      }, duration + 40);
+    }
     function stepBack() {
       if (busy || !stack || !folder) return;
+      if (showcaseFlows()) {
+        fileBackFlow(motionMs);
+        return;
+      }
       busy = true;
       liftStack(true);
       holdFolderOpen();
@@ -1480,36 +2058,90 @@ window.startDeveloperHome = function () {
       node.style.zIndex = '30';
       node.style.pointerEvents = 'none';
       setTransform(node, folderPose());
+      if (showcaseFlows()) {
+        setStageRadius(node, tuckedRadius(), false);
+        setWashInstant(node, 0);
+        setInfoOpacity(node, '', false);
+      }
       node.offsetWidth;
       head = incoming;
       layout(true, incoming, motionMs);
       setTransition(node, true, motionMs);
+      if (showcaseFlows()) setStageRadius(node, '24px', true, motionMs);
       setTransform(node, poseFor(0));
       node.className = 'sc-card is-front';
       node.style.pointerEvents = 'auto';
       updateMeta();
       window.setTimeout(function () {
         busy = false;
+        if (showcaseFlows()) clearStageRadius(node);
         layout(false, -1);
         liftStack(false);
         releaseFolderSoon();
       }, motionMs + 40);
     }
+    function fileMany(steps) {
+      if (busy || !stack || !folder) return;
+      busy = true;
+      liftStack(true);
+      stack.offsetWidth;
+      holdFolderOpen();
+      var fileMs = 400;
+      var prepMs = 120;
+      var pending = steps;
+      var order = 0;
+      function finishAll() {
+        var j;
+        for (j = 0; j < nodes.length; j++) {
+          nodes[j].removeAttribute('data-filing');
+          if (showcaseFlows()) clearStageRadius(nodes[j]);
+        }
+        busy = false;
+        layout(false, -1);
+        liftStack(false);
+        releaseFolderSoon();
+      }
+      function finishOne() {
+        pending -= 1;
+        if (pending <= 0) finishAll();
+      }
+      function step(left) {
+        if (left <= 0) return;
+        var front = nodes[head];
+        var pose = folderPose();
+        front.setAttribute('data-filing', '1');
+        front.className = 'sc-card';
+        front.style.pointerEvents = 'none';
+        front.style.opacity = '1';
+        front.style.zIndex = String(30 + order);
+        order += 1;
+        setOrigin(front, 'center');
+        setTransition(front, true, fileMs);
+        if (showcaseFlows()) setStageRadius(front, tuckedRadius(), true, fileMs);
+        setTransform(front, pose);
+        head = (head + 1) % deck.length;
+        updateMeta();
+        layout(true, -1, prepMs);
+        window.setTimeout(finishOne, fileMs + 30);
+        if (left > 1)
+          window.setTimeout(function () {
+            step(left - 1);
+          }, prepMs);
+      }
+      step(steps);
+    }
     function showAt(index) {
       if (busy || index === head || index < 0 || index >= deck.length) return;
-      var steps = (index - head + deck.length) % deck.length;
-      var duration = steps > 1 ? motionFastMs : motionMs;
-      function next(left) {
-        if (left <= 0) {
-          liftStack(false);
-          releaseFolderSoon();
-          return;
-        }
-        fileFront(duration, function () {
-          next(left - 1);
-        });
+      if (showcaseFlows()) {
+        fileFront(motionMs, null, index);
+        return;
       }
-      next(steps);
+      var steps = (index - head + deck.length) % deck.length;
+      if (steps > 1) {
+        fileMany(steps);
+        return;
+      }
+      fileFront(motionMs);
     }
     var di;
     for (di = 0; di < deck.length; di++) {
@@ -1575,6 +2207,30 @@ window.startDeveloperHome = function () {
     fitStack();
     layout(false, -1);
     updateMeta();
+    function loadDeferredCovers(root) {
+      var images = root.getElementsByTagName('img');
+      var i;
+      var image;
+      var src;
+      for (i = 0; i < images.length; i++) {
+        image = images[i];
+        src = image.getAttribute('data-src');
+        if (!src || image.getAttribute('src')) continue;
+        image.src = src;
+        image.removeAttribute('data-src');
+      }
+    }
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(
+        function () {
+          loadDeferredCovers(stack);
+        },
+        { timeout: 400 },
+      );
+    } else
+      window.setTimeout(function () {
+        loadDeferredCovers(stack);
+      }, 1);
     stack.addEventListener('click', function (event) {
       var node = event.target;
       if (node.closest && node.closest('a')) return;
@@ -1582,8 +2238,11 @@ window.startDeveloperHome = function () {
     });
     if (folder) {
       folder.setAttribute('aria-pressed', 'false');
-      folder.setAttribute('aria-label', '收进最上层的卡片');
-      folder.addEventListener('click', fileFront);
+      folder.setAttribute('aria-label', showcaseFlows() ? '取出上一张卡片' : '收进最上层的卡片');
+      folder.addEventListener('click', function () {
+        if (showcaseFlows()) stepBack();
+        else fileFront();
+      });
     }
     showRoot.querySelector('[data-showcase-prev]').addEventListener('click', stepBack);
     showRoot.querySelector('[data-showcase-next]').addEventListener('click', fileFront);
@@ -1591,6 +2250,17 @@ window.startDeveloperHome = function () {
       fitStack();
       if (!busy) layout(false, -1);
     });
+    var flowBg = showRoot.querySelector('.sc-flow-bg');
+    if (flowBg) {
+      flowBg.addEventListener('load', function () {
+        fitStack();
+        if (!busy) layout(false, -1);
+      });
+    }
+    window.refitDeveloperShowcase = function () {
+      fitStack();
+      if (!busy) layout(false, -1);
+    };
   }
 
   var taskMap = {
@@ -1712,17 +2382,33 @@ window.startDeveloperHome = function () {
     fan: 1,
     headroom: 0.32,
   };
-  var waveNodes = document.querySelectorAll('.browser-wave');
-  var waveIndex;
-  for (waveIndex = 0; waveIndex < waveNodes.length; waveIndex++) {
-    var options = {};
-    var waveKey;
-    for (waveKey in waveOptions) {
-      if (waveOptions.hasOwnProperty(waveKey)) options[waveKey] = waveOptions[waveKey];
+  function mountBrowserWaves() {
+    var waveNodes = document.querySelectorAll('.browser-wave');
+    var waveIndex;
+    for (waveIndex = 0; waveIndex < waveNodes.length; waveIndex++) {
+      if (waveNodes[waveIndex].getAttribute('data-wave') === 'on') continue;
+      waveNodes[waveIndex].setAttribute('data-wave', 'on');
+      var options = {};
+      var waveKey;
+      for (waveKey in waveOptions) {
+        if (waveOptions.hasOwnProperty(waveKey)) options[waveKey] = waveOptions[waveKey];
+      }
+      options.timeOffset = waveIndex === 0 ? 0 : 24;
+      mountThreads(waveNodes[waveIndex], waveNodes[waveIndex].querySelector('canvas'), options);
     }
-    options.timeOffset = waveIndex === 0 ? 0 : 24;
-    mountThreads(waveNodes[waveIndex], waveNodes[waveIndex].querySelector('canvas'), options);
   }
+  mountBrowserWaves();
+  window.refreshDeveloperBrowser = function () {
+    mountBrowserWaves();
+    fitBrowser();
+    var slot = document.getElementById('browserSlot');
+    if (slot && !slot.clientWidth && window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () {
+        mountBrowserWaves();
+        fitBrowser();
+      });
+    }
+  };
 
   var rhythmCols = document.querySelectorAll('.rhythm__col');
   var rhythmIndex = 0;
@@ -1759,4 +2445,459 @@ window.startDeveloperHome = function () {
       })(rhythmI);
     }
   }
+
+  var litTile = null;
+  function tileOf(node) {
+    while (node && node !== document) {
+      if (node.classList && node.classList.contains('studio-tile')) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  function stageForTile(tile) {
+    var tiles = document.querySelectorAll('.studio-flow .studio-tile');
+    var name = '';
+    if (tiles[0] === tile) name = 'bricks';
+    else if (tiles[1] === tile) name = 'booth';
+    if (!name) return null;
+    return document.querySelector('[data-hl="' + name + '"]');
+  }
+  function lightStage(stage, on) {
+    if (!stage) return;
+    var ev = new PointerEvent(on ? 'pointermove' : 'pointerleave', {
+      bubbles: true,
+      pointerType: 'mouse',
+      clientX: 1,
+      clientY: 1,
+    });
+    stage.dispatchEvent(ev);
+  }
+  document.addEventListener('mouseover', function (event) {
+    var tile = tileOf(event.target);
+    if (tile === litTile) return;
+    if (litTile) lightStage(stageForTile(litTile), false);
+    litTile = tile;
+    if (tile) lightStage(stageForTile(tile), true);
+  });
+  document.addEventListener('mouseout', function (event) {
+    if (!litTile) return;
+    var to = event.relatedTarget;
+    if (to && litTile.contains(to)) return;
+    lightStage(stageForTile(litTile), false);
+    litTile = null;
+  });
+
+  function mountGrowthCurve() {
+    var root = document.querySelector('.growth-curve');
+    var plate = document.querySelector('.mod-plate');
+    var money = document.querySelector('.mod-money');
+    var svg = root && root.querySelector('.growth-curve__svg');
+    var tip = root && root.querySelector('.growth-tip');
+    var dateEl = root && root.querySelector('.growth-tip__date');
+    var copyEl = root && root.querySelector('.growth-tip__copy');
+    var iconPath = root && root.querySelector('.growth-tip__icon path');
+    if (!root || !plate || !money || !svg || !tip || !dateEl || !copyEl || !iconPath) return;
+    plate.appendChild(tip);
+
+    var NS = 'http://www.w3.org/2000/svg';
+    var growth = [
+      2, 3.2, 4.4, 5.6, 6.8, 8, 9.2, 10.4, 11.6, 12.8, 14, 15.5, 18, 21, 24, 27, 30, 33, 36, 38.5, 41, 43, 45, 50, 56,
+      62, 68, 73, 77, 81, 84, 86, 87.5, 88.5, 89, 83, 76, 71, 76, 81, 85, 89, 92, 94, 95, 96,
+    ];
+    var series = [
+      { date: '2025-11-01', downloads: 5178081 },
+      { date: '2025-12-01', downloads: 5489688 },
+      { date: '2026-01-01', downloads: 6231227 },
+      { date: '2026-02-01', downloads: 6834898 },
+      { date: '2026-03-01', downloads: 9175239 },
+      { date: '2026-04-01', downloads: 10302338 },
+      { date: '2026-05-01', downloads: 14020027 },
+      { date: '2026-06-01', downloads: 15071325 },
+      { date: '2026-07-01', downloads: 16325897 },
+      { date: '2026-08-01', downloads: 18316515 },
+      { date: '2026-09-01', downloads: 22714261 },
+      { date: '2026-10-01', downloads: 25570691 },
+    ];
+    var months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    var points = [];
+    var active = -1;
+    var built = false;
+    var area;
+    var line;
+    var cursor;
+    var endDot;
+    var activeDot;
+    var narrowQuery = window.matchMedia('(max-width: 639px)');
+
+    function svgEl(name, attrs) {
+      var node = document.createElementNS(NS, name);
+      var key;
+      for (key in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, key)) node.setAttribute(key, attrs[key]);
+      }
+      return node;
+    }
+    function num(value) {
+      return Math.round(value * 100) / 100;
+    }
+    function fmtDate(iso) {
+      var parts = iso.split('-');
+      return months[Number(parts[1]) - 1] + ' ' + parts[0];
+    }
+    function fmtNum(value) {
+      return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    function monotone(pts) {
+      var count = pts.length;
+      var dx = [];
+      var slope = [];
+      var tangent = [];
+      var i;
+      for (i = 0; i < count - 1; i++) {
+        dx[i] = pts[i + 1].x - pts[i].x;
+        slope[i] = (pts[i + 1].y - pts[i].y) / dx[i];
+      }
+      tangent[0] = slope[0];
+      tangent[count - 1] = slope[count - 2];
+      for (i = 1; i < count - 1; i++) {
+        if (slope[i - 1] * slope[i] <= 0) tangent[i] = 0;
+        else tangent[i] = (slope[i - 1] + slope[i]) / 2;
+      }
+      for (i = 0; i < count - 1; i++) {
+        if (Math.abs(slope[i]) < 1e-6) {
+          tangent[i] = 0;
+          tangent[i + 1] = 0;
+        } else {
+          var a = tangent[i] / slope[i];
+          var b = tangent[i + 1] / slope[i];
+          var hypot = a * a + b * b;
+          if (hypot > 9) {
+            var scale = 3 / Math.sqrt(hypot);
+            tangent[i] = scale * a * slope[i];
+            tangent[i + 1] = scale * b * slope[i];
+          }
+        }
+      }
+      var d = 'M' + num(pts[0].x) + ',' + num(pts[0].y);
+      for (i = 0; i < count - 1; i++) {
+        var dx3 = dx[i] / 3;
+        d += 'C' + num(pts[i].x + dx3) + ',' + num(pts[i].y + tangent[i] * dx3);
+        d += ' ' + num(pts[i + 1].x - dx3) + ',' + num(pts[i + 1].y - tangent[i + 1] * dx3);
+        d += ' ' + num(pts[i + 1].x) + ',' + num(pts[i + 1].y);
+      }
+      return d;
+    }
+    function chartHeight() {
+      return narrowQuery.matches ? 200 : 400;
+    }
+    function build(height) {
+      var defs = svgEl('defs');
+      var guide = svgEl('linearGradient', {
+        id: 'gc-guide',
+        gradientUnits: 'userSpaceOnUse',
+        x1: '0',
+        x2: '0',
+        y1: '16',
+        y2: String(height),
+      });
+      guide.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#8ce8c9', 'stop-opacity': '0' }));
+      guide.appendChild(svgEl('stop', { offset: '0.2', 'stop-color': '#8ce8c9', 'stop-opacity': '0.08' }));
+      guide.appendChild(svgEl('stop', { offset: '0.65', 'stop-color': '#8ce8c9', 'stop-opacity': '0.24' }));
+      guide.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#8ce8c9', 'stop-opacity': '0.5' }));
+      var base = svgEl('linearGradient', { id: 'gc-base', x1: '0', y1: '0', x2: '1', y2: '1' });
+      base.appendChild(svgEl('stop', { offset: '0', 'stop-color': 'rgba(184,245,232,0.115)' }));
+      base.appendChild(svgEl('stop', { offset: '1', 'stop-color': 'rgba(0,201,182,0.294)' }));
+      var highlight = svgEl('radialGradient', { id: 'gc-highlight', cx: '70%', cy: '30%', r: '85%' });
+      highlight.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#c8f6ec', 'stop-opacity': '0.256' }));
+      highlight.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#c8f6ec', 'stop-opacity': '0' }));
+      var fade = svgEl('linearGradient', { id: 'gc-fade', x1: '0', x2: '0', y1: '0', y2: '1' });
+      fade.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
+      fade.appendChild(svgEl('stop', { offset: '0.3', 'stop-color': '#ffffff', 'stop-opacity': '0.08' }));
+      fade.appendChild(svgEl('stop', { offset: '0.7', 'stop-color': '#ffffff', 'stop-opacity': '0.45' }));
+      fade.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#ffffff', 'stop-opacity': '0.75' }));
+      var mask = svgEl('mask', {
+        id: 'gc-mask',
+        maskUnits: 'userSpaceOnUse',
+        x: '0',
+        y: '0',
+        width: '1000',
+        height: '400',
+      });
+      mask.appendChild(svgEl('rect', { x: '0', y: '0', width: '1000', height: '400', fill: 'url(#gc-fade)' }));
+      var pattern = svgEl('pattern', {
+        id: 'gc-fill',
+        patternUnits: 'objectBoundingBox',
+        preserveAspectRatio: 'none',
+        viewBox: '0 0 1000 400',
+        width: '1',
+        height: '1',
+      });
+      var masked = svgEl('g', { mask: 'url(#gc-mask)' });
+      masked.appendChild(svgEl('rect', { x: '0', y: '0', width: '1000', height: '400', fill: 'url(#gc-base)' }));
+      masked.appendChild(svgEl('rect', { x: '0', y: '0', width: '1000', height: '400', fill: 'url(#gc-highlight)' }));
+      pattern.appendChild(masked);
+      var lineGrad = svgEl('linearGradient', {
+        id: 'gc-line',
+        gradientUnits: 'userSpaceOnUse',
+        x1: '0',
+        y1: '0',
+        x2: '1',
+        y2: '0',
+      });
+      lineGrad.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#8ce8c9', 'stop-opacity': '0.22' }));
+      lineGrad.appendChild(svgEl('stop', { offset: '0.55', 'stop-color': '#5ad8c4', 'stop-opacity': '0.62' }));
+      lineGrad.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#00c9b6', 'stop-opacity': '1' }));
+      defs.appendChild(guide);
+      defs.appendChild(base);
+      defs.appendChild(highlight);
+      defs.appendChild(fade);
+      defs.appendChild(mask);
+      defs.appendChild(pattern);
+      defs.appendChild(lineGrad);
+      area = svgEl('path', { class: 'growth-curve__area', fill: 'url(#gc-fill)' });
+      line = svgEl('path', {
+        class: 'growth-curve__line',
+        fill: 'none',
+        stroke: 'url(#gc-line)',
+        'stroke-width': '1.25',
+      });
+      cursor = svgEl('line', {
+        class: 'growth-curve__cursor',
+        x1: '0',
+        y1: '16',
+        x2: '0',
+        y2: String(height),
+        stroke: 'url(#gc-guide)',
+        'stroke-width': '1',
+        'stroke-linecap': 'round',
+        visibility: 'hidden',
+      });
+      endDot = svgEl('circle', { class: 'growth-curve__end', r: '4', fill: '#8ce8c9' });
+      activeDot = svgEl('circle', {
+        class: 'growth-curve__active',
+        r: '7',
+        fill: '#00d9c5',
+        stroke: '#0e1931',
+        'stroke-width': '4',
+        visibility: 'hidden',
+      });
+      svg.appendChild(defs);
+      svg.appendChild(area);
+      svg.appendChild(line);
+      svg.appendChild(cursor);
+      svg.appendChild(endDot);
+      svg.appendChild(activeDot);
+      built = true;
+    }
+    function hide() {
+      active = -1;
+      if (cursor) cursor.setAttribute('visibility', 'hidden');
+      if (activeDot) activeDot.setAttribute('visibility', 'hidden');
+      tip.className = 'growth-tip';
+    }
+    var stages = [
+      {
+        name: '预约与首曝',
+        copy: '建立预约页，提前积累关注。上线时通知预约玩家。',
+        icon: 'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z',
+      },
+      {
+        name: '测试与反馈',
+        copy: '分阶段招募玩家，验证玩法，并看清反馈。',
+        icon: 'M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.74,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z',
+      },
+      {
+        name: '首发与活动',
+        copy: '推送首发通知，激活预约玩家，冲高曝光。',
+        icon: 'M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z',
+      },
+      {
+        name: '更新与社区',
+        copy: '用更新、社区和合适的变现，让收益持续发生。',
+        icon: 'M216,40H136V24a8,8,0,0,0-16,0V40H40A16,16,0,0,0,24,56V176a16,16,0,0,0,16,16H79.36L57.75,219a8,8,0,0,0,12.5,10l29.59-37h56.32l29.59,37a8,8,0,1,0,12.5-10l-21.61-27H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,136H40V56H216V176ZM104,120v24a8,8,0,0,1-16,0V120a8,8,0,0,1,16,0Zm32-16v40a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm32-16v56a8,8,0,0,1-16,0V88a8,8,0,0,1,16,0Z',
+      },
+    ];
+    function show(index) {
+      if (!points.length) return;
+      if (index < 0) index = 0;
+      if (index > points.length - 1) index = points.length - 1;
+      active = index;
+      var pt = points[index];
+      var stageRatio = root.clientWidth ? pt.x / root.clientWidth : 0;
+      var stageIndex = 3;
+      if (stageRatio < 0.31) stageIndex = 0;
+      else if (stageRatio < 0.65) stageIndex = 1;
+      else if (stageRatio < 0.8) stageIndex = 2;
+      var stage = stages[stageIndex];
+      cursor.setAttribute('visibility', 'visible');
+      cursor.setAttribute('x1', String(pt.x));
+      cursor.setAttribute('x2', String(pt.x));
+      activeDot.setAttribute('visibility', 'visible');
+      activeDot.setAttribute('cx', String(pt.x));
+      activeDot.setAttribute('cy', String(pt.y));
+      iconPath.setAttribute('d', stage.icon);
+      dateEl.textContent = stage.name;
+      copyEl.textContent = stage.copy;
+      tip.setAttribute('data-stage', String(stageIndex));
+      tip.className = 'growth-tip is-on';
+      var width = root.clientWidth;
+      var height = root.clientHeight;
+      var tipWidth = tip.offsetWidth;
+      var tipHeight = tip.offsetHeight;
+      var left = pt.x + 16;
+      var top = pt.y - tipHeight / 2;
+      if (left + tipWidth > width - 8) left = pt.x - 16 - tipWidth;
+      if (left < 8) left = 8;
+      if (top < 8) top = 8;
+      if (top + tipHeight > height - 8) top = height - tipHeight - 8;
+      tip.style.left = left + 'px';
+      tip.style.top = root.offsetTop + top + 'px';
+    }
+    function markActive() {
+      var rect = root.getBoundingClientRect();
+      var view = window.innerHeight || document.documentElement.clientHeight;
+      var visible = Math.min(rect.bottom, view) - Math.max(rect.top, 0);
+      if (rect.height && visible / rect.height >= 0.15) root.setAttribute('data-active', 'true');
+    }
+    function layout() {
+      if (!document.querySelector('.dc.dc--night')) {
+        hide();
+        return;
+      }
+      var height = chartHeight();
+      root.style.height = height + 'px';
+      root.style.top = money.offsetTop + money.offsetHeight - height / 2 - 20 + 'px';
+      var width = root.clientWidth;
+      if (!width) return;
+      if (!built) build(height);
+      var guide = svg.querySelector('#gc-guide');
+      if (guide) guide.setAttribute('y2', String(height));
+      var lineGradEl = svg.querySelector('#gc-line');
+      if (lineGradEl) lineGradEl.setAttribute('x2', String(width));
+      if (cursor) cursor.setAttribute('y2', String(height));
+      svg.setAttribute('width', String(width));
+      svg.setAttribute('height', String(height));
+      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      var plot = height - 16;
+      var srcW = 3852.5;
+      var srcH = 570.9992065429688;
+      var cubics = [
+        [167, 563.6658730506897, 537.3000030517578, 544.1992073059082, 682.5, 524.9992065429688],
+        [864, 500.99920654296875, 897.5, 553.9992065429688, 1055, 539.4992065429688],
+        [1212.5, 524.9992065429688, 1250.7882995605469, 428.1511878967285, 1360, 365.4989318847656],
+        [1455, 310.9996032714844, 1493.3277740478516, 516.6343765258789, 1660.5, 436.9996032714844],
+        [1935.5, 305.9996032714844, 2017.5, 424.4999580383301, 2257, 395.5],
+        [2496.5, 366.5000419616699, 2505.5, 219.5, 2617, 280],
+        [2728.5, 340.5, 2791.5, 266.4995880126953, 2912.5, 138.4995880126953],
+        [3033.5, 10.499588012695312, 3080.5, 80.00039672851562, 3177.5, 170],
+        [3274.5, 259.9996032714844, 3314.3966674804688, 163.8013801574707, 3473, 113.5],
+        [3627.5, 64.5, 3586, 231.5, 3852.5, 0],
+      ];
+      function mapX(x) {
+        return (x / srcW) * width;
+      }
+      function mapY(y) {
+        return 16 + (y / srcH) * plot;
+      }
+      function bez(a, b, c, d, t) {
+        var u = 1 - t;
+        return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+      }
+      var sx = 0;
+      var sy = srcH;
+      var d = 'M' + num(mapX(sx)) + ',' + num(mapY(sy));
+      points = [];
+      points.push({ x: mapX(sx), y: mapY(sy) });
+      var i;
+      var k;
+      for (i = 0; i < cubics.length; i++) {
+        var c = cubics[i];
+        d += 'C' + num(mapX(c[0])) + ',' + num(mapY(c[1]));
+        d += ' ' + num(mapX(c[2])) + ',' + num(mapY(c[3]));
+        d += ' ' + num(mapX(c[4])) + ',' + num(mapY(c[5]));
+        for (k = 1; k <= 12; k++) {
+          var t = k / 12;
+          points.push({
+            x: bez(sx, c[0], c[2], c[4], t),
+            y: bez(sy, c[1], c[3], c[5], t),
+          });
+          points[points.length - 1].x = mapX(points[points.length - 1].x);
+          points[points.length - 1].y = mapY(points[points.length - 1].y);
+        }
+        sx = c[4];
+        sy = c[5];
+      }
+      var areaD = d + 'L' + num(points[points.length - 1].x) + ',16L' + num(points[0].x) + ',16Z';
+      line.setAttribute('d', d);
+      area.setAttribute('d', areaD);
+      endDot.setAttribute('cx', String(points[points.length - 1].x));
+      endDot.setAttribute('cy', String(points[points.length - 1].y));
+      markActive();
+      if (active >= 0) show(active);
+    }
+
+    plate.addEventListener('mousemove', function (event) {
+      if (!document.querySelector('.dc.dc--night') || !points.length) return;
+      var rect = root.getBoundingClientRect();
+      if (
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom ||
+        event.clientX < rect.left ||
+        event.clientX > rect.right
+      ) {
+        if (document.activeElement !== svg) hide();
+        return;
+      }
+      var hoverX = event.clientX - rect.left;
+      var hoverIndex = 0;
+      var hoverDist = Math.abs(points[0].x - hoverX);
+      var hoverI;
+      for (hoverI = 1; hoverI < points.length; hoverI++) {
+        var nextDist = Math.abs(points[hoverI].x - hoverX);
+        if (nextDist <= hoverDist) {
+          hoverDist = nextDist;
+          hoverIndex = hoverI;
+        }
+      }
+      show(hoverIndex);
+    });
+    plate.addEventListener('mouseleave', function () {
+      if (document.activeElement === svg) return;
+      hide();
+    });
+    svg.addEventListener('keydown', function (event) {
+      var key = event.key || '';
+      var code = event.keyCode;
+      var dir = 0;
+      if (key === 'ArrowLeft' || code === 37) dir = -1;
+      else if (key === 'ArrowRight' || code === 39) dir = 1;
+      else return;
+      event.preventDefault();
+      if (!points.length) return;
+      show((active < 0 ? points.length - 1 : active) + dir);
+    });
+    svg.addEventListener('blur', hide);
+    window.addEventListener('resize', layout);
+    if (narrowQuery.addEventListener) narrowQuery.addEventListener('change', layout);
+    else if (narrowQuery.addListener) narrowQuery.addListener(layout);
+    if (window.MutationObserver) {
+      var dc = document.querySelector('.dc');
+      if (dc) new MutationObserver(layout).observe(dc, { attributes: true, attributeFilter: ['class'] });
+    }
+    layout();
+  }
+  mountGrowthCurve();
 };

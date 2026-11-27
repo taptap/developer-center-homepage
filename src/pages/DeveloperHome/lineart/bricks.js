@@ -102,6 +102,9 @@ function mount(ref, value) {
     return { el: solid(g), foot: foot };
   }
   const keys = [key(54, 4.5, 58.6, 16.5), key(54, 17.7, 58.6, 22.3), key(54, 23.5, 58.6, 28.1)];
+  keys[2].el.sil.classList.add('lit-plate');
+  keys[2].el.sil.classList.add('lit-edge');
+  keys[2].el.cr.classList.add('lit-line');
   let btnDrawn = NaN;
   function drawBtns(z0) {
     const z = Math.round(z0 * 20) / 20;
@@ -112,12 +115,20 @@ function mount(ref, value) {
     }
   }
   const loose = brick(FX, FY, 2, 2);
+  const looseTop = HL.mk('path', { class: 'fo lit-top' }, g);
+  loose.tops[0].el.g.parentNode.insertBefore(looseTop, loose.tops[0].el.g);
+  loose.topFace = looseTop;
+  for (var si = 0; si < loose.tops.length; si++) {
+    loose.tops[si].el.sil.classList.add('lit-stud');
+    loose.tops[si].el.cr.classList.add('lit-stud');
+  }
   const capFoot = rings(FX, FY, FX + 2 * P, FY + 2 * P, 1.5, 0.8);
   const cap = solid(g);
   const tapMark = HL.mk('g', {}, g);
   const tapParts = [];
   function tapShape(d) {
     const el = HL.mk('path', { d: d }, tapMark);
+    el.classList.add('tap-mark');
     el.style.fill = '#9D9DA5';
     el.style.fillOpacity = '0.3';
     el.style.stroke = 'none';
@@ -152,6 +163,16 @@ function mount(ref, value) {
     if (z0 === part.drawn) return;
     part.drawn = z0;
     put(part.body, prism(project, front, part.foot[0], part.foot[1], z0, z0 + H));
+    if (part.topFace) {
+      part.topFace.setAttribute(
+        'd',
+        HL.poly(
+          part.foot[0].map(function (q) {
+            return project(q.u, q.v, z0 + H);
+          }),
+        ),
+      );
+    }
     for (let i = 0; i < part.tops.length; i++) {
       const stud = part.tops[i];
       put(stud.el, prism(project, front, stud.ring, stud.inner, z0 + H, z0 + H + STUD));
@@ -183,7 +204,7 @@ function mount(ref, value) {
   HL.mk(
     'path',
     {
-      class: 'nf sil',
+      class: 'nf sil lit-plate lit-screen',
       d: 'M279.326 88.6058V191.274C279.326 198.858 274.942 205.759 268.076 208.981L147.075 265.77C141.179 268.537 134.407 264.234 134.407 257.721V147.645C134.407 139.695 139.218 132.537 146.578 129.534L267.077 80.3738C272.925 77.988 279.326 82.2899 279.326 88.6058Z',
     },
     fig,
@@ -191,7 +212,7 @@ function mount(ref, value) {
   const eyeA = HL.mk(
     'path',
     {
-      class: 'nf sil',
+      class: 'nf sil eye',
       d: 'M175.185 215.646L180.869 213.179C186.717 210.642 190.5 204.876 190.5 198.502V159.193C190.5 153.434 184.598 149.561 179.315 151.854L173.631 154.321C167.783 156.858 164 162.624 164 168.998V208.307C164 214.066 169.902 217.939 175.185 215.646Z',
     },
     fig,
@@ -199,7 +220,7 @@ function mount(ref, value) {
   const eyeB = HL.mk(
     'path',
     {
-      class: 'nf sil',
+      class: 'nf sil eye',
       d: 'M242.185 184.646L247.869 182.179C253.717 179.642 257.5 173.876 257.5 167.502V128.193C257.5 122.434 251.598 118.561 246.315 120.854L240.631 123.321C234.783 125.858 231 131.624 231 137.998V177.307C231 183.066 236.902 186.939 242.185 184.646Z',
     },
     fig,
@@ -252,7 +273,7 @@ function mount(ref, value) {
     }
     return HL.poly(pts);
   }
-  HL.mk('path', { class: 'nf sil', d: ringOnX(wireX, wireY, wireZ, 1.5) }, g);
+  HL.mk('path', { class: 'nf sil wire-ring', d: ringOnX(wireX, wireY, wireZ, 1.5) }, g);
 
   let hovering = false;
   let settling = false;
@@ -264,16 +285,196 @@ function mount(ref, value) {
     if (reducedMotion()) return base;
     return base + Math.sin((now - floatEpoch) / 560 + phase) * 1.15;
   }
+
+  function isNight() {
+    return !!(stage.closest && stage.closest('.hero--night'));
+  }
+  var PLATE = [17, 34, 55, 1];
+  var EDGE = [68, 91, 102, 1];
+  var LO = [68, 91, 102, 0.4];
+  var G = [0, 217, 197, 1];
+  var G30 = [0, 217, 197, 0.3];
+  var G20 = [0, 217, 197, 0.2];
+  var G50 = [0, 217, 197, 0.5];
+  var CLEAR = [0, 217, 197, 0];
+  var EDGE0 = [68, 91, 102, 0];
+  function mixColor(a, b, t) {
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    var ao = a[3] * (1 - t);
+    var bo = b[3] * t;
+    var o = ao + bo;
+    if (o < 0.001) return 'rgba(0,0,0,0)';
+    return (
+      'rgba(' +
+      Math.round((a[0] * ao + b[0] * bo) / o) +
+      ',' +
+      Math.round((a[1] * ao + b[1] * bo) / o) +
+      ',' +
+      Math.round((a[2] * ao + b[2] * bo) / o) +
+      ',' +
+      Math.round(o * 1000) / 1000 +
+      ')'
+    );
+  }
+  function paintPart(el, fillA, fillB, strokeA, strokeB, t) {
+    if (!el) return;
+    if (fillA && fillB) {
+      el.style.setProperty('fill', mixColor(fillA, fillB, t), 'important');
+      el.style.setProperty('fill-opacity', '1', 'important');
+    }
+    if (strokeA && strokeB) el.style.setProperty('stroke', mixColor(strokeA, strokeB, t), 'important');
+  }
+
+  function litLayer(el, kind) {
+    var key = kind === 'back' ? '_litBack' : '_litOver';
+    var node = el[key];
+    if (!node) {
+      node = el.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'path');
+      node.setAttribute('class', kind === 'back' ? 'lit-back' : 'lit-over');
+      el.parentNode.insertBefore(node, el);
+      el[key] = node;
+    }
+    var d = el.getAttribute('d');
+    if (d) node.setAttribute('d', d);
+    var tr = el.getAttribute('transform');
+    if (tr) node.setAttribute('transform', tr);
+    else node.removeAttribute('transform');
+    node.style.setProperty('stroke', 'none', 'important');
+    node.style.setProperty('pointer-events', 'none', 'important');
+    node.style.setProperty('transition', 'none', 'important');
+    return node;
+  }
+  function paintStack(el, strokeA, strokeB, t, alpha) {
+    if (!el || !el.parentNode) return;
+    var back = litLayer(el, 'back');
+    var over = litLayer(el, 'over');
+    if (alpha < 0) alpha = 0;
+    back.style.setProperty('fill', '#112237', 'important');
+    back.style.setProperty('fill-opacity', '1', 'important');
+    over.style.setProperty('fill', '#00d9c5', 'important');
+    over.style.setProperty('fill-opacity', String(Math.round(alpha * 1000) / 1000), 'important');
+    el.style.setProperty('fill', 'none', 'important');
+    el.style.setProperty('fill-opacity', '1', 'important');
+    if (strokeA && strokeB) el.style.setProperty('stroke', mixColor(strokeA, strokeB, t), 'important');
+  }
+  function paintGreenOver(el, alpha) {
+    if (!el || !el.parentNode) return;
+    var over = litLayer(el, 'over');
+    if (alpha < 0) alpha = 0;
+    over.style.setProperty('fill', '#00d9c5', 'important');
+    over.style.setProperty('fill-opacity', String(Math.round(alpha * 1000) / 1000), 'important');
+    el.style.setProperty('fill', 'none', 'important');
+  }
+  function clearOver(el) {
+    if (!el) return;
+    if (el._litBack && el._litBack.parentNode) el._litBack.parentNode.removeChild(el._litBack);
+    if (el._litOver && el._litOver.parentNode) el._litOver.parentNode.removeChild(el._litOver);
+    el._litBack = null;
+    el._litOver = null;
+  }
+  function clearPart(el) {
+    if (!el) return;
+    el.style.removeProperty('fill');
+    el.style.removeProperty('stroke');
+    el.style.removeProperty('fill-opacity');
+  }
+  function smoothStep(u) {
+    if (u < 0) u = 0;
+    if (u > 1) u = 1;
+    return u * u * (3 - 2 * u);
+  }
+  function makeBreath() {
+    return {
+      period: 6800 + Math.random() * 2400,
+      offset: Math.random() * 9200,
+      rise: 1800,
+      fall: 2200,
+    };
+  }
+  function breathAt(now, spec) {
+    if (reducedMotion()) return 0;
+    var t = (now + spec.offset) % spec.period;
+    if (t < spec.rise) return 0.8 * smoothStep(t / spec.rise);
+    if (t < spec.rise + spec.fall) return 0.8 * (1 - smoothStep((t - spec.rise) / spec.fall));
+    return 0;
+  }
+  function litAmount(tw, now, spec) {
+    var hover = tval(tw, now);
+    var breath = breathAt(now, spec);
+    return breath + (1 - breath) * hover;
+  }
+  var breathEyes = makeBreath();
+  var breathButton = makeBreath();
+  var breathTap = makeBreath();
+  var hoverLit = tween(0, 280);
+  var tapLit = tween(0, 700);
+  var nightDrawn = false;
+  var screenFace = fig.querySelector('.lit-screen');
+
   function paint(lit) {
     figBody.classList.toggle('hi', lit);
     figTop.classList.toggle('hi', lit);
+    var plates = g.querySelectorAll('.lit-plate, .lit-edge, .lit-line, .lit-screen, .lit-top, .lit-stud');
+    for (var pi = 0; pi < plates.length; pi++) plates[pi].classList.toggle('is-lit', lit);
     rider.body.sil.classList.toggle('hi', lit);
     cap.sil.classList.toggle('hi', lit);
+    eyeA.classList.add('glow');
+    eyeB.classList.add('glow');
+    eyeA.classList.toggle('is-lit', lit);
+    eyeB.classList.toggle('is-lit', lit);
     eyeA.style.fill = lit ? 'rgba(0, 217, 197, 0.5)' : 'none';
     eyeB.style.fill = lit ? 'rgba(0, 217, 197, 0.5)' : 'none';
     for (let i = 0; i < tapParts.length; i++) {
+      tapParts[i].classList.toggle('is-lit', lit);
       tapParts[i].style.fill = lit ? 'rgba(0, 217, 197, 0.5)' : '#9D9DA5';
       tapParts[i].style.fillOpacity = lit ? '1' : '0.3';
+    }
+  }
+
+  function stripNightLit() {
+    var nodes = g.querySelectorAll('.is-lit');
+    var i;
+    for (i = 0; i < nodes.length; i++) nodes[i].classList.remove('is-lit');
+    figBody.classList.remove('hi');
+    figTop.classList.remove('hi');
+    rider.body.sil.classList.remove('hi');
+    cap.sil.classList.remove('hi');
+  }
+  function paintNight(now) {
+    nightDrawn = true;
+    if (hoverLit.to !== (hovering ? 1 : 0)) {
+      tset(hoverLit, hovering ? 1 : 0, now, 0);
+      tset(tapLit, hovering ? 1 : 0, now, 0);
+    }
+    var monitor = litAmount(hoverLit, now, breathEyes);
+    var button = litAmount(hoverLit, now, breathButton);
+    var tap = litAmount(tapLit, now, breathTap);
+    var i;
+    paintPart(eyeA, G30, G, EDGE, EDGE0, monitor);
+    paintPart(eyeB, G30, G, EDGE, EDGE0, monitor);
+    paintPart(screenFace, CLEAR, G20, EDGE, G50, monitor);
+    paintStack(keys[2].el.sil, EDGE, G, button, 0.3 * button);
+    paintPart(keys[2].el.cr, null, null, LO, G50, button);
+    for (i = 0; i < tapParts.length; i++) paintPart(tapParts[i], G30, G, null, null, tap);
+    paintPart(loose.topFace, CLEAR, G20, CLEAR, G50, tap);
+    for (i = 0; i < loose.tops.length; i++) {
+      paintStack(loose.tops[i].el.sil, EDGE, G50, tap, 0.2 * tap);
+      paintPart(loose.tops[i].el.cr, null, null, LO, G50, tap);
+    }
+    stripNightLit();
+  }
+  function clearNight() {
+    var list = [eyeA, eyeB, screenFace, keys[2].el.sil, keys[2].el.cr, loose.topFace];
+    var i;
+    for (i = 0; i < tapParts.length; i++) list.push(tapParts[i]);
+    for (i = 0; i < loose.tops.length; i++) {
+      list.push(loose.tops[i].el.sil);
+      list.push(loose.tops[i].el.cr);
+    }
+    for (i = 0; i < list.length; i++) {
+      clearOver(list[i]);
+      clearPart(list[i]);
     }
   }
   const board = register(stage, function (_dt, now) {
@@ -289,8 +490,23 @@ function mount(ref, value) {
     drawBtns(seat + H);
     drawMonitor(seat + H + STUD);
     draw(loose, 0);
-    drawCap(H + STUD + tapZ);
-    paint(hovering);
+    var capSink = 0;
+    if (hovering) {
+      var capBox = svg.getBoundingClientRect();
+      var capVb = svg.viewBox && svg.viewBox.baseVal;
+      if (capBox.height && capVb && capVb.height) {
+        capSink = (9 * capVb.height) / capBox.height / (C.S * Math.sqrt(1 - C.k * C.k));
+      }
+    }
+    drawCap(H + STUD + tapZ - capSink);
+    if (isNight()) paintNight(now);
+    else {
+      if (nightDrawn) {
+        clearNight();
+        nightDrawn = false;
+      }
+      paint(hovering);
+    }
     if (reducedMotion()) return hovering && (!tdone(robotDown, now) || !tdone(tapDown, now));
     return true;
   });
@@ -309,7 +525,12 @@ function mount(ref, value) {
     tapDown.from = tapNow;
     tapDown.to = on ? 0 : tapLift;
     tapDown.t0 = now;
-    paint(on);
+    var aiTile = stage.closest && stage.closest('.hero') && stage.closest('.hero').querySelector('.studio-tile--ai');
+    if (aiTile) aiTile.classList.toggle('is-linked', !!(on && isNight()));
+    if (isNight()) {
+      tset(hoverLit, on ? 1 : 0, now, 0);
+      tset(tapLit, on ? 1 : 0, now, 0);
+    } else paint(on);
     board.wake();
   }
   bag.add(

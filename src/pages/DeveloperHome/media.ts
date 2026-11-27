@@ -33,6 +33,7 @@ import asset31 from './media/socket-seam.svg';
 import asset32 from './media/socket-union.svg';
 import asset33 from './media/taptap-wordmark.png';
 import asset34 from './media/union.svg';
+import asset35 from './media/BG-flow.png';
 
 export const homeAssets: Record<string, string> = {
   'case-1.webp': asset0,
@@ -70,4 +71,5 @@ export const homeAssets: Record<string, string> = {
   'socket-union.svg': asset32,
   'taptap-wordmark.png': asset33,
   'union.svg': asset34,
+  'BG-flow.png': asset35,
 };

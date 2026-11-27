@@ -94,46 +94,8 @@ function mount(ref, value) {
     const mark = HL.mk('path', { d: MARK_D[i], style: 'fill:#BFCAD1;stroke:none' }, decal);
     items.push({ i: i, ring: ring, hit: hull(pts), el: el, h: tween(rest), drawn: NaN, decal: decal, mark: mark });
   }
-  const LINKS = [
-    'https://dc-prototype-172-26-204-89.lanip.dev/docs/zh-cn/product/publish/h5/',
-    'https://dc-prototype-172-26-204-89.lanip.dev/docs/zh-cn/product/publish/minigame/minigames-intro/',
-    'https://dc-prototype-172-26-204-89.lanip.dev/docs/zh-cn/product/publish/maker/',
-    'https://dc-prototype-172-26-204-89.lanip.dev/docs/zh-cn/product/publish/pc/document-guide/',
-    'https://dc-prototype-172-26-204-89.lanip.dev/docs/zh-cn/product/publish/mobile/create-game/',
-  ];
-  const NAMES = ['H5游戏', '小游戏', 'Maker游戏', 'PC游戏', '手机游戏'];
-  const ABOVE = [true, true, true, false, false];
-  const half = (W / 2) * 1.32;
-  for (i = 0; i < items.length; i++) {
-    const cx = CENTERS[i][0],
-      cy = CENTERS[i][1];
-    const mid = P(cx, cy, 0);
-    let y;
-    if (ABOVE[i]) y = P(cx - half, cy - half, rest * 2.88)[1] - 12;
-    else y = P(cx + half, cy + half, 0)[1] + 26;
-    const label = HL.mk(
-      'text',
-      {
-        x: String(Math.round(mid[0] * 100) / 100),
-        y: String(Math.round(y * 100) / 100),
-        'text-anchor': 'middle',
-        'font-size': '11.2',
-        'font-weight': '400',
-        'font-family': 'PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif',
-        fill: '#5c6570',
-        opacity: '0',
-      },
-      g,
-    );
-    label.textContent = NAMES[i];
-    label.setAttribute('pointer-events', 'none');
-    (function (index) {
-      label.addEventListener('click', function () {
-        window.location.href = LINKS[index];
-      });
-    })(i);
-    items[i].label = label;
-  }
+  items[2].h.from = rest * 2.88;
+  items[2].h.to = rest * 2.88;
 
   function lay(it, z) {
     const cx = CENTERS[it.i][0],
@@ -168,17 +130,7 @@ function mount(ref, value) {
     it.drawn = h;
     put(it.el, prism(P, front, it.ring[0], it.ring[1], 0, h));
     lay(it, h);
-    const t = (function () {
-      const span = rest * 1.88;
-      let u = span <= 0 ? 0 : (h - rest) / span;
-      if (u < 0) u = 0;
-      if (u > 1) u = 1;
-      return u;
-    })();
     it.mark.setAttribute('style', 'fill:' + ink(h) + ';stroke:none');
-    it.label.setAttribute('opacity', String(Math.round(t * 100) / 100));
-    it.label.setAttribute('pointer-events', t > 0 ? 'auto' : 'none');
-    it.label.style.cursor = t > 0 ? 'pointer' : 'default';
   }
 
   const board = register(stage, function (_dt, now) {
@@ -192,7 +144,7 @@ function mount(ref, value) {
   });
   bag.add(board.unregister);
 
-  let act = -1;
+  let act = 2;
   function mark(on) {
     let n;
     for (n = 0; n < items.length; n++) {
@@ -214,15 +166,48 @@ function mount(ref, value) {
     if (!pool.length) return 0;
     return pool[Math.floor(Math.random() * pool.length)];
   }
+  function nameList() {
+    let node = stage;
+    while (node && !(node.classList && node.classList.contains('rhythm__art'))) node = node.parentNode;
+    if (!node || !node.querySelectorAll) return [];
+    return node.querySelectorAll('.rhythm__names a');
+  }
+  function paintNames(index) {
+    const names = nameList();
+    let n;
+    let current = null;
+    for (n = 0; n < names.length; n++) {
+      if (n === index) {
+        names[n].classList.add('is-on');
+        current = names[n];
+      } else names[n].classList.remove('is-on');
+    }
+    let node = stage;
+    while (node && !(node.classList && node.classList.contains('rhythm__art'))) node = node.parentNode;
+    const mark = node && node.querySelector ? node.querySelector('.rhythm__names-mark') : null;
+    if (!mark || !current) return;
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      mark.style.top = 'auto';
+      mark.style.height = '2px';
+      mark.style.left = current.offsetLeft + 'px';
+      mark.style.width = current.offsetWidth + 'px';
+      return;
+    }
+    mark.style.left = '';
+    mark.style.width = '';
+    mark.style.height = current.offsetHeight + 'px';
+    mark.style.top = current.offsetTop + 'px';
+  }
   function choose(on) {
-    if (on === act) return;
+    if (on < 0 || on === act) return;
     const now = performance.now();
     act = on;
     remember(on);
     let n;
     for (n = 0; n < items.length; n++) tset(items[n].h, n === on ? rest * 2.88 : rest, now, 0);
     mark(on);
-    read.textContent = on < 0 ? 'rest' : '0' + String(on + 1);
+    read.textContent = '0' + String(on + 1);
+    paintNames(on);
     board.wake();
   }
   function hit(p) {
@@ -234,7 +219,33 @@ function mount(ref, value) {
     return found;
   }
 
-  mark(-1);
+  remember(2);
+  mark(2);
+  paintNames(2);
+  (function bindNames() {
+    const names = nameList();
+    let n;
+    for (n = 0; n < names.length; n++) {
+      (function (index, item) {
+        item.addEventListener('mouseenter', function () {
+          held = true;
+          choose(index);
+        });
+        item.addEventListener('mouseleave', function () {
+          held = false;
+        });
+        item.addEventListener('mousedown', function () {
+          item.setAttribute('data-was-on', act === index ? '1' : '0');
+        });
+        item.addEventListener('click', function (event) {
+          if (item.getAttribute('data-was-on') === '1') return;
+          event.preventDefault();
+          held = true;
+          choose(index);
+        });
+      })(n, names[n]);
+    }
+  })();
   let held = false;
   let autoTimer = 0;
   function arm() {
@@ -249,10 +260,44 @@ function mount(ref, value) {
   bag.add(function () {
     if (autoTimer) clearTimeout(autoTimer);
   });
+  const frame = { x: 0, y: 0, w: 400, h: 320 };
+  function place(p) {
+    return [frame.x + (p[0] / 400) * frame.w, frame.y + (p[1] / 320) * frame.h];
+  }
+  function fitFrame() {
+    frame.x = 62;
+    frame.y = 50;
+    frame.w = 276;
+    frame.h = 221;
+    svg.setAttribute('viewBox', frame.x + ' ' + frame.y + ' ' + frame.w + ' ' + frame.h);
+    placeNames();
+    paintNames(act);
+  }
+  function placeNames() {
+    var node = stage;
+    while (node && !(node.classList && node.classList.contains('rhythm__art'))) node = node.parentNode;
+    if (!node) return;
+    var board = node.querySelector('.rhythm__stage');
+    var names = node.querySelector('.rhythm__names');
+    if (!board || !names) return;
+    board.style.width = '';
+    board.style.marginLeft = '';
+    names.style.marginLeft = '';
+    node.style.marginLeft = '';
+  }
+  fitFrame();
+  window.requestAnimationFrame(function () {
+    placeNames();
+    paintNames(act);
+  });
+  window.addEventListener('resize', fitFrame);
+  bag.add(function () {
+    window.removeEventListener('resize', fitFrame);
+  });
   bag.add(
     pointer(stage, {
       move: function (p) {
-        const picked = hit(p);
+        const picked = hit(place(p));
         if (picked >= 0) {
           held = true;
           choose(picked);
@@ -260,12 +305,13 @@ function mount(ref, value) {
         stage.style.cursor = picked >= 0 ? 'pointer' : 'default';
       },
       down: function (p) {
-        const picked = hit(p);
-        if (picked >= 0) window.location.href = LINKS[picked];
+        const picked = hit(place(p));
+        if (picked < 0) return;
+        held = true;
+        choose(picked);
       },
       leave: function () {
         held = false;
-        choose(-1);
         stage.style.cursor = 'default';
       },
     }),
@@ -273,7 +319,7 @@ function mount(ref, value) {
   bag.add(function () {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
   });
-  read.textContent = 'rest';
+  read.textContent = '03';
   return {
     set: function (v) {
       rest = v;
