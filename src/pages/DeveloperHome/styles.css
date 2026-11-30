@@ -5330,6 +5330,7 @@ button.hero-btn svg {
   margin-left: 4px;
   color: #fff;
   font-size: 22px;
+  font-weight: 700;
 }
 .sc-stat-caption {
   display: block;
@@ -8200,7 +8201,7 @@ button.hero-btn svg {
   flex: 0 0 auto;
   width: auto;
   height: auto;
-  margin: 56px 0 0 32px;
+  margin: 56px 0 0 0;
 }
 .mod-show--flow .sc-flow-bg {
   display: block;

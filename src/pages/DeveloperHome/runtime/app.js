@@ -1649,12 +1649,12 @@ window.startDeveloperHome = function () {
       var buttons = picks.getElementsByTagName('button');
       var n = buttons.length;
       var gap = 4;
-      var size = 92;
+      var size = 88;
       if (window.innerWidth <= 980) {
         var avail = showRoot.querySelector('.show-head');
         var room = avail ? avail.clientWidth : width;
         size = Math.floor((room - gap * (n - 1)) / n);
-        if (size > 92) size = 92;
+        if (size > 88) size = 88;
         if (size < 58) size = 58;
       }
       var bi;
