@@ -83,6 +83,7 @@ export const LINKS = {
   docsLlms: path('/docs/llms.txt'),
   llmsTxt: path('/llms.txt'),
   llmsPrompt: `${PRODUCTION_ORIGIN}/llms.txt`,
+  agentPrompt: 'https://developer.xdrnd.cn/docs/',
   miniIntro: path('/minigameapidoc/quick-start/guide/minigames-intro/'),
   miniDoc: path('/minigameapidoc/quick-start/document-guide/'),
   miniMcp: path('/minigameapidoc/quick-start/mcp-guide/mcp-setup/'),

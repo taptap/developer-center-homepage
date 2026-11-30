@@ -108,19 +108,27 @@ html.is-keyboard :focus {
   background: transparent;
   box-shadow: inset 0 0 0 0 rgba(228, 230, 234, 0);
   -webkit-transition:
+    width 0.3s,
     max-width 0.3s,
     padding 0.3s,
     background-color 0.3s,
-    box-shadow 0.3s;
+    box-shadow 0.3s,
+    -webkit-transform 0.3s;
   transition:
+    width 0.3s,
     max-width 0.3s,
     padding 0.3s,
     background-color 0.3s,
-    box-shadow 0.3s;
+    box-shadow 0.3s,
+    transform 0.3s;
 }
 .mast.is-raised .mast__inner {
-  max-width: 1280px;
+  width: -webkit-calc(92% + 40px);
+  width: calc(92% + 40px);
+  max-width: 1320px;
   padding: 16px 16px 16px 24px;
+  -webkit-transform: translateX(-4px);
+  transform: translateX(-4px);
   background: rgba(255, 255, 255, 0.86);
   box-shadow: inset 0 0 0 1px #e4e6ea;
   -webkit-backdrop-filter: blur(16px);
@@ -250,6 +258,14 @@ html.is-keyboard :focus {
 .btn--navy:hover {
   background: #0d1726;
 }
+.mast .btn--navy,
+.mast .btn--navy:hover {
+  border-radius: 999px;
+}
+.mast .btn--navy:hover {
+  background: #00d9c5;
+  color: #fff;
+}
 .navy-pill {
   display: -webkit-inline-flex;
   display: inline-flex;
@@ -306,7 +322,7 @@ html.is-keyboard :focus {
   flex: 0 0 auto;
   -webkit-justify-content: center;
   justify-content: center;
-  width: 40px;
+  width: 52px;
   height: 40px;
   margin-left: 12px;
   margin-right: 0;
@@ -321,6 +337,56 @@ html.is-keyboard :focus {
   display: block;
   -webkit-flex: 0 0 auto;
   flex: 0 0 auto;
+}
+.account__icon {
+  width: 26px;
+  height: 26px;
+}
+.account:not(.is-in),
+.account:not(.is-in):hover {
+  border-color: transparent;
+}
+.account:not(.is-in) {
+  position: relative;
+}
+.account:not(.is-in):hover {
+  color: #142033;
+}
+.account .account__icon--fill {
+  display: none;
+}
+.account:not(.is-in):hover .account__icon--line,
+.account:not(.is-in):focus .account__icon--line {
+  display: none;
+}
+.account:not(.is-in):hover .account__icon--fill,
+.account:not(.is-in):focus .account__icon--fill {
+  display: block;
+}
+.account__tip {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 100%;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid #e6e8ec;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(18, 20, 23, 0.12);
+  color: #142033;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+}
+.account:not(.is-in):hover .account__tip,
+.account:not(.is-in):focus .account__tip {
+  display: block;
 }
 .account:hover {
   background: transparent;
@@ -1042,7 +1108,7 @@ html.is-keyboard :focus {
   }
   .nav {
     margin-left: 0;
-    margin-right: 8px;
+    margin-right: 20px;
     -webkit-justify-content: flex-end;
     justify-content: flex-end;
   }
@@ -1095,10 +1161,13 @@ html.is-keyboard :focus {
   }
   .mast.is-raised .mast__inner {
     height: auto;
+    width: 92%;
     max-width: 1280px;
     padding: 0;
     background: transparent;
     box-shadow: none;
+    -webkit-transform: none;
+    transform: none;
   }
   .nav {
     display: none;
@@ -1135,12 +1204,15 @@ html.is-keyboard :focus {
   }
   .account,
   .account.is-in {
-    width: 36px;
+    width: 48px;
     height: 36px;
     margin-left: 8px;
     margin-right: 10px;
     padding: 0;
     border-radius: 50%;
+  }
+  .account.is-in {
+    width: 36px;
   }
   .account {
     background: #fff;
@@ -6968,11 +7040,15 @@ button.hero-btn svg {
   border-color: #00d9c5;
 }
 .hero--night .prompt-deck__copy.is-copied .prompt-deck__copy-mark,
-.hero--night .prompt-deck__copy.is-copied .prompt-deck__copy-idle {
+.hero--board .prompt-deck__copy.is-copied .prompt-deck__copy-mark,
+.hero--night .prompt-deck__copy.is-copied .prompt-deck__copy-idle,
+.hero--board .prompt-deck__copy.is-copied .prompt-deck__copy-idle {
   opacity: 0;
 }
 .hero--night .prompt-deck__copy.is-copied .prompt-deck__copy-check,
-.hero--night .prompt-deck__copy.is-copied .prompt-deck__copy-done {
+.hero--board .prompt-deck__copy.is-copied .prompt-deck__copy-check,
+.hero--night .prompt-deck__copy.is-copied .prompt-deck__copy-done,
+.hero--board .prompt-deck__copy.is-copied .prompt-deck__copy-done {
   opacity: 1;
 }
 .prompt-deck__send {
@@ -7064,7 +7140,7 @@ button.hero-btn svg {
   }
 }
 
-/* 布局 1 暗夜首屏。停在顶部时顶栏是深色；滚成悬浮胶囊后切回布局 2 的浅色。 */
+/* 布局 1 暗夜首屏。停在顶部时顶栏是深色；悬浮胶囊在深色板块用暗夜，其余板块用浅色。 */
 .hero--night {
   background-color: #0e1931;
   background-image: none;
@@ -7160,10 +7236,10 @@ button.hero-btn svg {
   top: 0;
   opacity: 1;
 }
-.dc--night .mast.is-raised .brand__logo--day {
+.dc--night .mast.is-raised:not(.is-night) .brand__logo--day {
   opacity: 1;
 }
-.dc--night .mast.is-raised .brand__logo--night {
+.dc--night .mast.is-raised:not(.is-night) .brand__logo--night {
   opacity: 0;
 }
 .dc--night .nav-trigger,
@@ -7194,32 +7270,53 @@ button.hero-btn svg {
   color: #07332c;
   box-shadow: none;
 }
-.dc--night .mast.is-raised .nav-trigger,
-.dc--night .mast.is-raised .account {
+.dc--night .mast.is-raised:not(.is-night) .nav-trigger,
+.dc--night .mast.is-raised:not(.is-night) .account {
   color: #2a3036;
 }
-.dc--night .mast.is-raised .account {
+.dc--night .mast.is-raised:not(.is-night) .account {
   border-color: #d0d4da;
   background: transparent;
 }
-.dc--night .mast.is-raised .account:hover {
+.dc--night .mast.is-raised:not(.is-night) .account:hover {
   border-color: #142033;
   background: transparent;
 }
-.dc--night .mast.is-raised .nav-group:hover .nav-trigger,
-.dc--night .mast.is-raised .nav-group:focus-within .nav-trigger,
-.dc--night .mast.is-raised .nav-group.is-open .nav-trigger,
-.dc--night .mast.is-raised .docs-direct:hover {
+.dc--night .mast.is-raised:not(.is-night) .nav-group:hover .nav-trigger,
+.dc--night .mast.is-raised:not(.is-night) .nav-group:focus-within .nav-trigger,
+.dc--night .mast.is-raised:not(.is-night) .nav-group.is-open .nav-trigger,
+.dc--night .mast.is-raised:not(.is-night) .docs-direct:hover {
   color: #009e8a;
 }
-.dc--night .mast.is-raised .btn--navy {
+.dc--night .mast.is-raised:not(.is-night) .btn--navy {
   background: #142033;
   color: #fff;
   box-shadow: none;
 }
-.dc--night .mast.is-raised .btn--navy:hover {
-  background: #0d1726;
+.dc--night .mast.is-raised:not(.is-night) .btn--navy:hover {
+  background: #00d9c5;
   color: #fff;
+}
+.dc--night .account:not(.is-in),
+.dc--night .account:not(.is-in):hover,
+.dc--night .mast.is-raised:not(.is-night) .account:not(.is-in),
+.dc--night .mast.is-raised:not(.is-night) .account:not(.is-in):hover {
+  border-color: transparent;
+  background: transparent;
+}
+.dc--night .account:not(.is-in):hover,
+.dc--night .account:not(.is-in):focus {
+  color: #fff;
+}
+.dc--night .mast.is-raised:not(.is-night) .account:not(.is-in):hover,
+.dc--night .mast.is-raised:not(.is-night) .account:not(.is-in):focus {
+  color: #142033;
+}
+.dc--night .mast.is-raised.is-night .mast__inner {
+  background: rgba(16, 25, 50, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
 }
 .hero--night {
   padding-bottom: 0;
@@ -7314,6 +7411,11 @@ button.hero-btn svg {
   background-image: linear-gradient(130deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.024));
   border-color: rgba(153, 168, 184, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  -webkit-transition: border-color 0.28s ease;
+  transition: border-color 0.28s ease;
+}
+.hero--night .studio-launch:hover {
+  border-color: #00d9c5;
 }
 .hero--night .studio-launch__fill {
   background: #00d9c5;
@@ -7323,7 +7425,7 @@ button.hero-btn svg {
   fill: #07332c;
 }
 .hero--night .studio-launch:hover .studio-launch__fill {
-  background: #72f0d8;
+  background: #00d9c5;
 }
 .hero--night .studio-wires path {
   stroke: rgba(214, 226, 232, 0.42);
@@ -7379,6 +7481,10 @@ button.hero-btn svg {
   -webkit-transition: none;
   transition: none;
 }
+.hero--night .hl-fig--side .knob-groove {
+  -webkit-transition: none;
+  transition: none;
+}
 .hero--night .hl-fig--side .cable.is-lit {
   stroke: #00d9c5 !important;
 }
@@ -7427,12 +7533,13 @@ button.hero-btn svg {
 .hero--board .hl-fig--left .wire-ring {
   display: none;
 }
-.hero--night.hero--board .prompt-deck.studio-services {
+.hero--board .prompt-deck.studio-services {
   position: relative;
   max-width: 960px;
   margin-top: 22px;
 }
-.hero--night .prompt-deck__card {
+.hero--night .prompt-deck__card,
+.hero--board .prompt-deck__card {
   position: relative;
   z-index: 3;
   display: -webkit-flex;
@@ -7451,7 +7558,8 @@ button.hero-btn svg {
     transform 0.28s ease,
     box-shadow 0.28s ease;
 }
-.hero--night .prompt-deck__card:before {
+.hero--night .prompt-deck__card:before,
+.hero--board .prompt-deck__card:before {
   content: '';
   position: absolute;
   z-index: 0;
@@ -7468,16 +7576,20 @@ button.hero-btn svg {
   pointer-events: none;
 }
 .hero--night .prompt-deck__panel,
-.hero--night .prompt-deck__intro {
+.hero--board .prompt-deck__panel,
+.hero--night .prompt-deck__intro,
+.hero--board .prompt-deck__intro {
   position: relative;
   z-index: 1;
 }
-.hero--night .prompt-deck__card:hover {
+.hero--night .prompt-deck__card:hover,
+.hero--board .prompt-deck__card:hover {
   -webkit-transform: translateY(-2px);
   transform: translateY(-2px);
   box-shadow: 0 12px 160px rgba(17, 23, 50, 0.16);
 }
-.hero--night .prompt-deck__panel {
+.hero--night .prompt-deck__panel,
+.hero--board .prompt-deck__panel {
   -webkit-order: 1;
   order: 1;
   display: -webkit-flex;
@@ -7492,7 +7604,8 @@ button.hero-btn svg {
   background: #fff;
   box-shadow: 0 4px 4px rgba(167, 176, 185, 0.16);
 }
-.hero--night .prompt-deck__intro {
+.hero--night .prompt-deck__intro,
+.hero--board .prompt-deck__intro {
   -webkit-order: 2;
   order: 2;
   display: block;
@@ -7500,10 +7613,12 @@ button.hero-btn svg {
   flex: none;
   width: auto;
 }
-.hero--night .prompt-deck__lead {
+.hero--night .prompt-deck__lead,
+.hero--board .prompt-deck__lead {
   display: none;
 }
-.hero--night .prompt-deck__line {
+.hero--night .prompt-deck__line,
+.hero--board .prompt-deck__line {
   -webkit-flex: 1 1 auto;
   flex: 1 1 auto;
   margin: 0;
@@ -7512,23 +7627,27 @@ button.hero-btn svg {
   font-weight: 400;
   line-height: 26px;
 }
-.hero--night .prompt-deck__url {
+.hero--night .prompt-deck__url,
+.hero--board .prompt-deck__url {
   color: #000;
   font-size: 16px;
   font-weight: 400;
   line-height: 26px;
 }
-.hero--night .prompt-deck__bar {
+.hero--night .prompt-deck__bar,
+.hero--board .prompt-deck__bar {
   display: -webkit-flex;
   display: flex;
   -webkit-align-items: center;
   align-items: center;
   margin: 0 0 0 24px;
 }
-.hero--night .prompt-deck__tools {
+.hero--night .prompt-deck__tools,
+.hero--board .prompt-deck__tools {
   display: none;
 }
-.hero--night .prompt-deck__send {
+.hero--night .prompt-deck__send,
+.hero--board .prompt-deck__send {
   position: absolute;
   left: 28px;
   top: 50%;
@@ -7541,19 +7660,23 @@ button.hero-btn svg {
   -webkit-flex: 0 0 54px;
   flex: 0 0 54px;
 }
-.hero--night .prompt-deck__send .prompt-deck__send-line {
+.hero--night .prompt-deck__send .prompt-deck__send-line,
+.hero--board .prompt-deck__send .prompt-deck__send-line {
   display: none;
 }
-.hero--night .prompt-deck__send .prompt-deck__send-fill {
+.hero--night .prompt-deck__send .prompt-deck__send-fill,
+.hero--board .prompt-deck__send .prompt-deck__send-fill {
   display: block;
   width: 26px;
   height: 26px;
 }
-.hero--night .prompt-deck__send-fill path {
+.hero--night .prompt-deck__send-fill path,
+.hero--board .prompt-deck__send-fill path {
   fill: #22263f;
   fill-opacity: 1;
 }
-.hero--night .prompt-deck__copy {
+.hero--night .prompt-deck__copy,
+.hero--board .prompt-deck__copy {
   padding: 12px 24px;
   border-radius: 15px;
   background: #22263f;
@@ -7561,26 +7684,33 @@ button.hero-btn svg {
   font-weight: 700;
   line-height: 22px;
 }
-.hero--night .prompt-deck__copy-ico {
+.hero--night .prompt-deck__copy-ico,
+.hero--board .prompt-deck__copy-ico {
   width: 22px;
   height: 22px;
 }
 .hero--night .prompt-deck__copy.is-copied,
-.hero--night .prompt-deck__copy.is-copied:hover {
+.hero--board .prompt-deck__copy.is-copied,
+.hero--night .prompt-deck__copy.is-copied:hover,
+.hero--board .prompt-deck__copy.is-copied:hover {
   background: #00c9b6;
 }
-.hero--night .prompt-deck li svg {
+.hero--night .prompt-deck li svg,
+.hero--board .prompt-deck li svg {
   width: 26px;
   height: 26px;
   margin-right: 12px;
 }
-.hero--night .prompt-deck ul {
+.hero--night .prompt-deck ul,
+.hero--board .prompt-deck ul {
   -webkit-flex-wrap: nowrap;
   flex-wrap: nowrap;
   margin: 24px 0 0;
 }
 .hero--night .prompt-deck li,
-.hero--night .prompt-deck li:nth-child(3n) {
+.hero--board .prompt-deck li,
+.hero--night .prompt-deck li:nth-child(3n),
+.hero--board .prompt-deck li:nth-child(3n) {
   -webkit-flex: 1 1 0;
   flex: 1 1 0;
   -webkit-justify-content: center;
@@ -7604,39 +7734,93 @@ button.hero-btn svg {
     background-color 0.2s ease,
     border-color 0.2s ease;
 }
-.hero--night .prompt-deck li:first-child {
+.hero--night .prompt-deck li:first-child,
+.hero--board .prompt-deck li:first-child {
   margin-left: 0;
 }
-.hero--night .prompt-deck li:hover {
+.hero--night .prompt-deck li:hover,
+.hero--board .prompt-deck li:hover {
   background: rgba(255, 255, 255, 0.3);
   border-color: #fff;
 }
-.hero--night .prompt-deck li:nth-child(2) {
+.hero--night .prompt-deck li:nth-child(2),
+.hero--board .prompt-deck li:nth-child(2) {
   display: none;
 }
-.hero--night .prompt-deck li:nth-child(1) {
+.hero--night .prompt-deck li:nth-child(1),
+.hero--board .prompt-deck li:nth-child(1) {
   -webkit-order: 1;
   order: 1;
 }
-.hero--night .prompt-deck li:nth-child(2) {
+.hero--night .prompt-deck li:nth-child(2),
+.hero--board .prompt-deck li:nth-child(2) {
   -webkit-order: 2;
   order: 2;
 }
-.hero--night .prompt-deck li:nth-child(4) {
+.hero--night .prompt-deck li:nth-child(4),
+.hero--board .prompt-deck li:nth-child(4) {
   -webkit-order: 3;
   order: 3;
 }
-.hero--night .prompt-deck li:nth-child(3) {
+.hero--night .prompt-deck li:nth-child(3),
+.hero--board .prompt-deck li:nth-child(3) {
   -webkit-order: 4;
   order: 4;
 }
-.hero--night .prompt-deck li:nth-child(5) {
+.hero--night .prompt-deck li:nth-child(5),
+.hero--board .prompt-deck li:nth-child(5) {
   -webkit-order: 5;
   order: 5;
 }
-.hero--night .prompt-deck li:nth-child(6) {
+.hero--night .prompt-deck li:nth-child(6),
+.hero--board .prompt-deck li:nth-child(6) {
   -webkit-order: 6;
   order: 6;
+}
+/* 布局 1 的复制卡片是单层。布局 2 继续用上面的双层卡片。 */
+.hero--night .prompt-deck.studio-services {
+  max-width: 768px;
+}
+.hero--night .prompt-deck__intro {
+  display: none;
+}
+.hero--night .prompt-deck__card {
+  padding: 28px;
+  box-shadow: 0 12px 160px rgba(17, 23, 50, 0.16);
+  background-color: transparent;
+  background-image: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.7), rgba(234, 235, 237, 0.7));
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.7), rgba(234, 235, 237, 0.7));
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
+}
+.hero--night .prompt-deck__card:before {
+  content: none;
+}
+.hero--night .prompt-deck__card:hover {
+  box-shadow: 0 12px 160px rgba(17, 23, 50, 0.22);
+}
+.hero--night .prompt-deck__panel {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0 0 0 78px;
+  min-height: 54px;
+}
+.hero--night .prompt-deck__send {
+  left: 0;
+  background: #fff;
+}
+.hero--night .prompt-deck__copy.is-copied:before,
+.hero--night .prompt-deck__copy.is-copied:hover:before {
+  opacity: 0;
+  border-color: transparent;
+}
+.hero--night .prompt-deck__copy {
+  width: 160px;
+  -webkit-flex: 0 0 160px;
+  flex: 0 0 160px;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 .hero--night .prompt-deck:before,
 .hero--night .prompt-deck:after {
@@ -7651,27 +7835,31 @@ button.hero-btn svg {
   pointer-events: none;
 }
 .hero--night .prompt-deck:before {
-  top: 82px;
+  top: 42px;
   bottom: -220px;
   background: #f3f4f6;
 }
 .hero--night .prompt-deck:after {
   height: -webkit-calc(100vw * 0.036);
   height: calc(100vw * 0.036);
-  top: -webkit-calc(82px - 100vw * 0.036);
-  top: calc(82px - 100vw * 0.036);
+  top: -webkit-calc(42px - 100vw * 0.036);
+  top: calc(42px - 100vw * 0.036);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3193.8 164.189' preserveAspectRatio='none'%3E%3Cpath fill='%23f3f4f6' d='M0 0C0 0 611.538 160.689 1621.04 160.689C2630.54 160.689 3193.8 0 3193.8 0V164.189H0Z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-size: 100% 100%;
 }
 @media (max-width: 1100px) {
-  .hero--night .prompt-deck ul {
+  .hero--night .prompt-deck ul,
+  .hero--board .prompt-deck ul {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
   .hero--night .prompt-deck li,
+  .hero--board .prompt-deck li,
   .hero--night .prompt-deck li:nth-child(3n),
-  .hero--night .prompt-deck li:first-child {
+  .hero--board .prompt-deck li:nth-child(3n),
+  .hero--night .prompt-deck li:first-child,
+  .hero--board .prompt-deck li:first-child {
     -webkit-flex: 0 0 auto;
     flex: 0 0 auto;
     margin-left: 0;
@@ -7689,16 +7877,20 @@ button.hero-btn svg {
     -webkit-transition: background-color 0.3s;
     transition: background-color 0.3s;
   }
-  .dc--night .mast.is-raised .burger span {
+  .dc--night .mast.is-raised:not(.is-night) .burger span {
     background: #142033;
   }
   .dc--night .nav {
     background: #10182c;
     border-bottom-color: rgba(255, 255, 255, 0.08);
   }
-  .dc--night .mast.is-raised .nav {
+  .dc--night .mast.is-raised:not(.is-night) .nav {
     background: #fff;
     border-bottom-color: #eceef1;
+  }
+  .dc--night .mast.is-raised.is-night .mast__inner {
+    background: transparent;
+    box-shadow: none;
   }
   .dc--night .account {
     background: transparent;
@@ -8049,6 +8241,23 @@ button.hero-btn svg {
 .mod-show--flow .sc-card .sc-copy {
   z-index: 3;
 }
+.mod-show--flow .sc-card .sc-stage {
+  -webkit-box-shadow: none;
+  box-shadow: none;
+}
+.sc-flow-clip {
+  display: none;
+}
+.mod-show--flow .sc-flow-clip {
+  display: block;
+  position: absolute;
+  top: -42px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 .mod-show--flow .sc-plate {
   display: block;
   position: absolute;
@@ -8058,8 +8267,12 @@ button.hero-btn svg {
   left: 0;
   border-radius: 24px;
   pointer-events: none;
-  -webkit-box-shadow: 0 12px 32px rgba(18, 20, 23, 0.1);
-  box-shadow: 0 12px 32px rgba(18, 20, 23, 0.1);
+  -webkit-box-shadow: none;
+  box-shadow: none;
+}
+.mod-show--flow .sc-flow-clip .sc-plate {
+  top: 42px;
+  bottom: 0;
 }
 .mod-show--flow .sc-card .sc-veil {
   display: none;

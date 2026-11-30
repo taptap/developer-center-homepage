@@ -271,7 +271,7 @@ function mount(ref) {
   const knobG = mk('g', {}, g);
   const knob = solid(knobG);
   const grooves = [0, 1, 2].map(function () {
-    return mk('path', { class: 'nf' }, knobG);
+    return mk('path', { class: 'nf knob-groove' }, knobG);
   });
   const yFront = TY + A;
   const slide = tween(0);
@@ -599,6 +599,18 @@ function mount(ref) {
       pads[i].style.setProperty('fill', 'none', 'important');
       paintGreenOver(pads[i], 0.3 * pad);
     }
+    for (i = 0; i < grooves.length; i++) {
+      var groove = grooves[i];
+      if (slot > 0.001) {
+        groove.style.setProperty('fill', '#00d9c5', 'important');
+        groove.style.setProperty('fill-opacity', String(Math.round(slot * 1000) / 1000), 'important');
+        groove.style.setProperty('stroke', 'none', 'important');
+      } else {
+        groove.style.removeProperty('fill');
+        groove.style.removeProperty('fill-opacity');
+        groove.style.removeProperty('stroke');
+      }
+    }
     var nodes = g.querySelectorAll('.is-lit');
     for (i = 0; i < nodes.length; i++) nodes[i].classList.remove('is-lit');
     for (i = 0; i < faces.length; i++) faces[i].classList.remove('hi');
@@ -611,6 +623,7 @@ function mount(ref) {
     for (i = 0; i < faces.length; i++) list.push(faces[i]);
     for (i = 0; i < grids.length; i++) list.push(grids[i]);
     for (i = 0; i < pads.length; i++) list.push(pads[i]);
+    for (i = 0; i < grooves.length; i++) list.push(grooves[i]);
     for (i = 0; i < list.length; i++) {
       clearOver(list[i]);
       clearPart(list[i]);

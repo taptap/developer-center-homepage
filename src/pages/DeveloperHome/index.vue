@@ -99,7 +99,9 @@ let deckToastTimer = 0;
 let deckToastHideTimer = 0;
 
 function deckPromptText() {
-  return '查阅 ' + links.llmsPrompt + '，根据我的想法或现有项目，帮我继续游戏开发与发布';
+  var night = !!document.querySelector('.hero--night');
+  var url = night ? links.agentPrompt : links.llmsPrompt;
+  return '查阅 ' + url + '，根据我的想法或现有项目，帮我继续游戏开发与发布';
 }
 function showDeckToast() {
   const copyToast = document.getElementById('copyToast');
@@ -324,11 +326,31 @@ onBeforeUnmount(function () {
             :href="loggedIn ? links.console : links.login"
             :aria-label="loggedIn ? '已登录，进入控制台' : '登录'"
           >
-            <svg width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <svg
+              class="account__icon account__icon--line"
+              width="26"
+              height="26"
+              viewBox="0 0 256 256"
+              fill="currentColor"
+              aria-hidden="true"
+            >
               <path
                 d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z"
               />
             </svg>
+            <svg
+              class="account__icon account__icon--fill"
+              width="26"
+              height="26"
+              viewBox="0 0 256 256"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M172,120a44,44,0,1,1-44-44A44.05,44.05,0,0,1,172,120Zm60,8A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88.09,88.09,0,0,0-91.47-87.93C77.43,41.89,39.87,81.12,40,128.25a87.65,87.65,0,0,0,22.24,58.16A79.71,79.71,0,0,1,84,165.1a4,4,0,0,1,4.83.32,59.83,59.83,0,0,0,78.28,0,4,4,0,0,1,4.83-.32,79.71,79.71,0,0,1,21.79,21.31A87.62,87.62,0,0,0,216,128Z"
+              />
+            </svg>
+            <span v-if="!loggedIn" class="account__tip">登录账号</span>
             <img
               v-if="loggedIn && userAvatar"
               class="account__photo"
@@ -1239,9 +1261,12 @@ onBeforeUnmount(function () {
             <div class="prompt-deck__panel">
               <p class="prompt-deck__line">
                 查阅
-                <a class="prompt-deck__url" :href="links.llmsPrompt" target="_blank" rel="noopener noreferrer">{{
-                  links.llmsPrompt
-                }}</a
+                <a
+                  class="prompt-deck__url"
+                  :href="nightLayout ? links.agentPrompt : links.llmsPrompt"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ nightLayout ? links.agentPrompt : links.llmsPrompt }}</a
                 >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
               </p>
               <div class="prompt-deck__bar" id="promptDeckBar">
@@ -1304,8 +1329,8 @@ onBeforeUnmount(function () {
                       </svg>
                     </span>
                     <span class="prompt-deck__copy-words">
-                      <span class="prompt-deck__copy-idle">{{ deckCopyLabel }}</span>
-                      <span class="prompt-deck__copy-done">已复制指令</span>
+                      <span class="prompt-deck__copy-idle">{{ nightLayout ? '复制指令' : deckCopyLabel }}</span>
+                      <span class="prompt-deck__copy-done">{{ nightLayout ? '已复制' : '已复制指令' }}</span>
                     </span>
                   </button>
                   <button class="prompt-deck__send" type="button" aria-label="复制 Prompt 指令" @click="copyDeckPrompt">

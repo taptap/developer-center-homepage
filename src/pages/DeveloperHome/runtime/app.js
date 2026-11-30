@@ -311,16 +311,39 @@ window.startDeveloperHome = function () {
   });
 
   var mast = document.getElementById('mast');
+  function mastNight(raised) {
+    if (!mast) return;
+    var night = false;
+    if (raised && document.querySelector('.dc.dc--night')) {
+      var capsule = mast.getElementsByClassName('mast__inner')[0] || mast;
+      var box = capsule.getBoundingClientRect();
+      var mid = box.top + box.height / 2;
+      var card = document.getElementById('skill');
+      var system = document.getElementById('system');
+      var showcase = document.getElementById('showcase');
+      var finale = document.querySelector('.finale');
+      if (card && card.getBoundingClientRect().top > 0) night = true;
+      if (system && showcase && mid >= system.getBoundingClientRect().top && mid < showcase.getBoundingClientRect().top)
+        night = true;
+      if (finale && mid >= finale.getBoundingClientRect().top) night = true;
+    }
+    if (night) addNavClass(mast, 'is-night');
+    else removeNavClass(mast, 'is-night');
+  }
   function syncMast() {
     if (!mast) return;
     var scroller = document.querySelector('.home');
     var raised = (scroller ? scroller.scrollTop : window.pageYOffset) > 20;
-    var on = mast.className.indexOf('is-raised') !== -1;
-    if (raised === on) return;
     if (raised) addNavClass(mast, 'is-raised');
     else removeNavClass(mast, 'is-raised');
+    mastNight(raised);
   }
   (document.querySelector('.home') || window).addEventListener('scroll', syncMast);
+  window.addEventListener('resize', syncMast);
+  var dcRoot = document.querySelector('.dc');
+  if (dcRoot && window.MutationObserver) {
+    new MutationObserver(syncMast).observe(dcRoot, { attributes: true, attributeFilter: ['class'] });
+  }
   if (window.requestAnimationFrame) window.requestAnimationFrame(syncMast);
   else syncMast();
 
@@ -1084,24 +1107,31 @@ window.startDeveloperHome = function () {
   }
   bindStudioWires();
   function bindHeroGlow() {
-    var last = '';
-    function frame() {
+    function place() {
       var hero = document.querySelector('.hero--night');
-      var glow = document.querySelector('.hero-glow');
-      var title = hero && hero.querySelector('h1');
-      if (hero && glow && title) {
-        var heroBox = hero.getBoundingClientRect();
-        var titleBox = title.getBoundingClientRect();
-        var top = Math.round((titleBox.bottom - heroBox.top - 80 - 483.5) * 10) / 10;
-        var next = top + 'px';
-        if (next !== last) {
-          glow.style.top = next;
-          last = next;
-        }
-      }
+      var glow = hero && hero.getElementsByClassName('hero-glow')[0];
+      var title = hero && hero.getElementsByTagName('h1')[0];
+      if (!glow || !title) return;
+      var titleBox = title.getBoundingClientRect();
+      var half = glow.offsetHeight / 2;
+      if (!titleBox.height || !half) return;
+      var heroBox = hero.getBoundingClientRect();
+      var next = Math.round((titleBox.bottom - heroBox.top - 80 - half) * 10) / 10 + 'px';
+      if (glow.style.top !== next) glow.style.top = next;
+    }
+    function frame() {
+      place();
       window.requestAnimationFrame(frame);
     }
     window.requestAnimationFrame(frame);
+    var heroRoot = document.getElementById('top');
+    if (heroRoot && window.MutationObserver) {
+      new MutationObserver(place).observe(heroRoot, {
+        attributes: true,
+        attributeFilter: ['class'],
+        childList: true,
+      });
+    }
   }
   bindHeroGlow();
   function fitBrowser() {
@@ -1228,6 +1258,7 @@ window.startDeveloperHome = function () {
     var busy = false;
     var nodes = [];
     var flowPlates = [];
+    var flowClipBox = null;
     function showPad(n) {
       return n < 10 ? '0' + n : String(n);
     }
@@ -1238,6 +1269,7 @@ window.startDeveloperHome = function () {
     }
     function buildCard(item) {
       var card = make('article', 'sc-card');
+      card.setAttribute('data-sc', item.id);
       var stage = make('div', 'sc-stage');
       var bg = make('img', 'sc-bg');
       bg.alt = '';
@@ -1391,14 +1423,32 @@ window.startDeveloperHome = function () {
       node.style.webkitTransformOrigin = value;
       node.style.transformOrigin = value;
     }
+    var flowLaidTight = false;
     function poseFor(slot) {
       var vertical = stackPeeksTop();
       var size = vertical ? stack.clientHeight || 500 : stack.clientWidth || 889;
       var step = vertical ? 14 : 42;
       var scale = 1 - slot * 0.05;
       var shift = -step * slot - size * (1 - scale);
+      if (vertical && showcaseFlows() && stackHovering) shift += 2 * slot - 6;
       if (vertical) return 'translate(0,' + shift + 'px) scale(' + scale + ')';
       return 'translate(' + shift + 'px,0) scale(' + scale + ')';
+    }
+    function placeFlowHover(animate) {
+      var front;
+      var p;
+      var ms;
+      if (!showcaseFlows() || busy || !nodes.length) return;
+      if (!!stackHovering === flowLaidTight) return;
+      ms = motionFastMs;
+      front = nodes[head];
+      ensureFlowPlates();
+      setTransition(front, animate, ms);
+      for (p = 0; p < flowPlates.length; p++) setPlateMotion(flowPlates[p], animate, ms);
+      if (animate) front.offsetWidth;
+      setTransform(front, poseFor(0));
+      for (p = 0; p < flowPlates.length; p++) setTransform(flowPlates[p], poseFor(p + 1));
+      flowLaidTight = !!stackHovering;
     }
     function folderPose() {
       var stackRect = stack.getBoundingClientRect();
@@ -1444,8 +1494,72 @@ window.startDeveloperHome = function () {
       stage.style.transition = timing;
       stage.style.borderRadius = radius;
     }
+    function setFlowShadow(node, on, animate, ms) {
+      var stage;
+      var duration;
+      var ease;
+      var prev;
+      var parts;
+      var i;
+      var piece;
+      var timing;
+      var value;
+      if (!node || !showcaseFlows()) return;
+      stage = node.getElementsByClassName('sc-stage')[0];
+      if (!stage) return;
+      duration = (typeof ms === 'number' ? ms : motionMs) / 1000;
+      ease = duration + 's cubic-bezier(.22,.61,.36,1)';
+      prev = stage.style.transition || '';
+      parts = [];
+      if (animate && prev && prev !== 'none') {
+        prev = prev.split(',');
+        for (i = 0; i < prev.length; i++) {
+          piece = prev[i].replace(/^\s+|\s+$/g, '');
+          if (!piece || piece.indexOf('box-shadow') !== -1) continue;
+          parts.push(piece);
+        }
+      }
+      if (animate) parts.push('box-shadow ' + ease);
+      timing = parts.length ? parts.join(', ') : 'none';
+      stage.style.webkitTransition = timing.replace(/box-shadow/g, '-webkit-box-shadow');
+      stage.style.transition = timing;
+      value = 'none';
+      stage.style.webkitBoxShadow = value;
+      stage.style.boxShadow = value;
+    }
+    function clearStageShadow(node) {
+      var stage = node.getElementsByClassName('sc-stage')[0];
+      if (!stage) return;
+      if (stage.style.transition && stage.style.transition.indexOf('box-shadow') !== -1) {
+        stage.style.webkitTransition = 'none';
+        stage.style.transition = 'none';
+      }
+      stage.style.webkitBoxShadow = '';
+      stage.style.boxShadow = '';
+    }
     function clearStageRadius(node) {
-      setStageRadius(node, '', false);
+      var stage = node.getElementsByClassName('sc-stage')[0];
+      var prev;
+      var bits;
+      var i;
+      var piece;
+      var parts;
+      var timing;
+      if (!stage) return;
+      prev = stage.style.transition || '';
+      parts = [];
+      if (prev && prev !== 'none') {
+        bits = prev.split(',');
+        for (i = 0; i < bits.length; i++) {
+          piece = bits[i].replace(/^\s+|\s+$/g, '');
+          if (!piece || piece.indexOf('border-radius') !== -1) continue;
+          parts.push(piece);
+        }
+      }
+      timing = parts.length ? parts.join(', ') : 'none';
+      stage.style.webkitTransition = timing.replace(/box-shadow/g, '-webkit-box-shadow');
+      stage.style.transition = timing;
+      stage.style.borderRadius = '';
     }
     function placeShowcasePicks() {
       var head = showRoot.querySelector('.show-head');
@@ -1651,6 +1765,20 @@ window.startDeveloperHome = function () {
       if (amount > 0.9) amount = 0.9;
       return mixGray(rgb, amount);
     }
+    var plateShades = {
+      heartopia: ['#7d96bb', '#afbed4', '#e2e7ee'],
+      terraria: ['#7d6688', '#afa3b7', '#e2e0e6'],
+      phigros: ['#586c82', '#9aa6b4', '#dde1e5'],
+      genshin: ['#5c8198', '#9db2c0', '#dde4e9'],
+      yihuan: ['#686989', '#a3a4b8', '#dfe0e6'],
+      jade: ['#585b56', '#9a9d9b', '#dddedf'],
+    };
+    function plateFill(node, depth) {
+      var id = node && node.getAttribute ? node.getAttribute('data-sc') : '';
+      var row = id && plateShades[id];
+      if (row && row[depth - 1]) return row[depth - 1];
+      return rgbText(plateColor(cardLeft(node), depth));
+    }
     function cardLeft(node) {
       var stage = node.getElementsByClassName('sc-stage')[0];
       var value = stage ? stage.style.getPropertyValue('--sc-left') : '';
@@ -1700,10 +1828,15 @@ window.startDeveloperHome = function () {
       var i;
       var plate;
       if (flowPlates.length || !stack) return;
+      if (!flowClipBox) {
+        flowClipBox = make('div', 'sc-flow-clip');
+        flowClipBox.setAttribute('aria-hidden', 'true');
+        stack.insertBefore(flowClipBox, stack.firstChild);
+      }
       for (i = 0; i < 3; i++) {
         plate = make('div', 'sc-plate');
         plate.setAttribute('aria-hidden', 'true');
-        stack.insertBefore(plate, stack.firstChild);
+        flowClipBox.appendChild(plate);
         flowPlates.push(plate);
       }
     }
@@ -1717,17 +1850,19 @@ window.startDeveloperHome = function () {
         return;
       }
       duration = (typeof ms === 'number' ? ms : motionMs) / 1000;
-      fade = Math.min(0.45, duration);
       value =
         'transform ' +
         duration +
         's cubic-bezier(.22,.61,.36,1), background-color ' +
         duration +
-        's ease, opacity ' +
-        fade +
-        's ease';
+        's cubic-bezier(.22,.61,.36,1)';
       node.style.webkitTransition = value.replace('transform ', '-webkit-transform ');
       node.style.transition = value;
+    }
+    function setFlowClip() {
+      if (!stack || !stack.style) return;
+      stack.style.webkitClipPath = '';
+      stack.style.clipPath = '';
     }
     function placeFlowPlates(rgb, animate, ms) {
       var p;
@@ -1737,7 +1872,7 @@ window.startDeveloperHome = function () {
         setOrigin(flowPlates[p], 'right');
         flowPlates[p].style.opacity = '1';
         flowPlates[p].style.zIndex = String(7 - p);
-        flowPlates[p].style.backgroundColor = rgbText(plateColor(rgb, p + 1));
+        flowPlates[p].style.backgroundColor = plateFill(nodes[head], p + 1);
         setTransform(flowPlates[p], poseFor(p + 1));
       }
     }
@@ -1752,6 +1887,7 @@ window.startDeveloperHome = function () {
       var i;
       var node;
       var rel;
+      setFlowClip(true);
       ensureFlowPlates();
       for (i = 0; i < nodes.length; i++) {
         if (i === skipIndex) continue;
@@ -1768,15 +1904,18 @@ window.startDeveloperHome = function () {
           node.style.pointerEvents = 'auto';
           node.className = 'sc-card is-front';
           setTransform(node, poseFor(0));
+          setFlowShadow(node, true, false);
         } else {
           node.style.opacity = '0';
           node.style.zIndex = '0';
           node.style.pointerEvents = 'none';
           node.className = 'sc-card';
           setTransform(node, poseFor(4));
+          setFlowShadow(node, false, false);
         }
       }
       placeFlowPlates(cardLeft(nodes[head]), animate, ms);
+      flowLaidTight = !!stackHovering;
     }
     function fileFrontFlow(duration, nextIndex) {
       var frontIndex = head;
@@ -1790,6 +1929,7 @@ window.startDeveloperHome = function () {
       var mid;
       var rear;
       if (incomingIndex === frontIndex) return;
+      flowLaidTight = !!stackHovering;
       front = nodes[frontIndex];
       incoming = nodes[incomingIndex];
       loadDeferredCovers(incoming);
@@ -1807,6 +1947,7 @@ window.startDeveloperHome = function () {
       setOrigin(front, 'center');
       setTransition(front, true, duration);
       setStageRadius(front, tuckedRadius(), true, duration);
+      setFlowShadow(front, false, false);
       setTransform(front, folderPose());
       setTransition(incoming, false);
       setOrigin(incoming, 'right');
@@ -1815,52 +1956,71 @@ window.startDeveloperHome = function () {
       incoming.style.opacity = '1';
       incoming.style.zIndex = '8';
       setTransform(incoming, poseFor(1));
-      setWashInstant(incoming, 1, rgbText(plateColor(fromRgb, 1)));
+      setWashInstant(incoming, 1, plateFill(front, 1));
       setInfoOpacity(incoming, 0, false);
+      setFlowShadow(incoming, false, false);
       back = flowPlates[0];
       mid = flowPlates[1];
       rear = flowPlates[2];
       setPlateMotion(back, false);
       back.style.opacity = '1';
       back.style.zIndex = '4';
-      back.style.backgroundColor = rear.style.backgroundColor || rgbText(plateColor(fromRgb, 3));
+      back.style.backgroundColor = plateFill(incoming, 3);
       setOrigin(back, 'right');
-      setTransform(back, poseFor(3));
+      setTransform(back, poseFor(4));
       incoming.offsetWidth;
       var incomingWash = cardWash(incoming);
       if (incomingWash) incomingWash.offsetWidth;
+      back.offsetWidth;
       setTransition(incoming, true, duration);
       setTransform(incoming, poseFor(0));
       fadeWash(incoming, 0, fadeMs);
       setInfoOpacity(incoming, 1, true, fadeMs);
       setPlateMotion(mid, true, duration);
       mid.style.zIndex = '7';
-      mid.style.backgroundColor = rgbText(plateColor(toRgb, 1));
+      mid.style.opacity = '1';
+      mid.style.backgroundColor = plateFill(incoming, 1);
       setOrigin(mid, 'right');
       setTransform(mid, poseFor(1));
       setPlateMotion(rear, true, duration);
       rear.style.zIndex = '6';
-      rear.style.backgroundColor = rgbText(plateColor(toRgb, 2));
+      rear.style.opacity = '1';
+      rear.style.backgroundColor = plateFill(incoming, 2);
       setOrigin(rear, 'right');
       setTransform(rear, poseFor(2));
       setPlateMotion(back, true, duration);
       back.style.zIndex = '5';
-      back.style.backgroundColor = rgbText(plateColor(toRgb, 3));
+      back.style.opacity = '1';
       setOrigin(back, 'right');
       setTransform(back, poseFor(3));
       flowPlates = [mid, rear, back];
       head = incomingIndex;
       updateMeta();
       window.setTimeout(function () {
-        busy = false;
-        clearStageRadius(front);
-        incoming.className = 'sc-card is-front';
-        setInfoOpacity(incoming, '', false);
-        setWashInstant(incoming, 0);
-        layout(false, -1);
-        liftStack(false);
-        releaseFolderSoon();
+        settleFlowCards(front, incoming);
       }, duration + 40);
+    }
+    function settleFlowCards(front, incoming) {
+      busy = false;
+      clearStageRadius(front);
+      clearStageRadius(incoming);
+      incoming.className = 'sc-card is-front';
+      incoming.style.pointerEvents = 'auto';
+      incoming.style.zIndex = '8';
+      setInfoOpacity(incoming, '', false);
+      setWashInstant(incoming, 0);
+      setTransition(front, false);
+      front.className = 'sc-card';
+      front.style.opacity = '0';
+      front.style.pointerEvents = 'none';
+      front.style.zIndex = '0';
+      setInfoOpacity(front, '', false);
+      setWashInstant(front, 0);
+      setFlowShadow(incoming, true, false);
+      setFlowShadow(front, false, false);
+      liftStack(false);
+      releaseFolderSoon();
+      if (stackHovering !== flowLaidTight) placeFlowHover(true);
     }
     function layout(animate, skipIndex, ms) {
       if (folder) {
@@ -1870,8 +2030,10 @@ window.startDeveloperHome = function () {
         layoutFlow(animate, skipIndex, ms);
         return;
       }
+      setFlowClip(false);
       loadDeferredCovers(stack);
       var i, rel, node;
+      for (i = 0; i < nodes.length; i++) clearStageShadow(nodes[i]);
       for (i = 0; i < nodes.length; i++) {
         if (i === skipIndex) continue;
         if (nodes[i].getAttribute('data-filing') === '1') continue;
@@ -1963,6 +2125,7 @@ window.startDeveloperHome = function () {
       var midPlate;
       var farPlate;
       if (incomingIndex === frontIndex) return;
+      flowLaidTight = !!stackHovering;
       front = nodes[frontIndex];
       incoming = nodes[incomingIndex];
       loadDeferredCovers(incoming);
@@ -1984,6 +2147,7 @@ window.startDeveloperHome = function () {
       incoming.style.pointerEvents = 'none';
       setTransform(incoming, folderPose());
       setStageRadius(incoming, tuckedRadius(), false);
+      setFlowShadow(incoming, false, false);
       setWashInstant(incoming, 0);
       setInfoOpacity(incoming, 0, false);
       setTransition(front, false);
@@ -1991,14 +2155,8 @@ window.startDeveloperHome = function () {
       front.className = 'sc-card';
       front.style.pointerEvents = 'none';
       front.style.zIndex = '8';
-      setWashInstant(front, 0, rgbText(plateColor(toRgb, 1)));
+      setWashInstant(front, 0, plateFill(incoming, 1));
       setInfoOpacity(front, 1, false);
-      setPlateMotion(farPlate, false);
-      farPlate.style.opacity = '0';
-      farPlate.style.zIndex = '4';
-      farPlate.style.backgroundColor = rgbText(plateColor(toRgb, 1));
-      setOrigin(farPlate, 'right');
-      setTransform(farPlate, poseFor(1));
       incoming.offsetWidth;
       var frontWash = cardWash(front);
       if (frontWash) frontWash.offsetWidth;
@@ -2007,36 +2165,40 @@ window.startDeveloperHome = function () {
       setTransform(incoming, poseFor(0));
       setInfoOpacity(incoming, 1, true, fadeMs);
       setTransition(front, true, duration);
+      setFlowShadow(front, false, false);
       setTransform(front, poseFor(1));
       fadeWash(front, 1, fadeMs);
       setInfoOpacity(front, 0, true, fadeMs);
       setPlateMotion(nearPlate, true, duration);
       nearPlate.style.zIndex = '6';
-      nearPlate.style.backgroundColor = rgbText(plateColor(toRgb, 2));
+      nearPlate.style.opacity = '1';
+      nearPlate.style.backgroundColor = plateFill(incoming, 2);
       setOrigin(nearPlate, 'right');
       setTransform(nearPlate, poseFor(2));
       setPlateMotion(midPlate, true, duration);
       midPlate.style.zIndex = '5';
-      midPlate.style.backgroundColor = rgbText(plateColor(toRgb, 3));
+      midPlate.style.opacity = '1';
+      midPlate.style.backgroundColor = plateFill(incoming, 3);
       setOrigin(midPlate, 'right');
       setTransform(midPlate, poseFor(3));
+      setPlateMotion(farPlate, true, duration);
+      farPlate.style.zIndex = '4';
+      farPlate.style.opacity = '1';
+      setOrigin(farPlate, 'right');
+      setTransform(farPlate, poseFor(4));
       flowPlates = [farPlate, nearPlate, midPlate];
       head = incomingIndex;
       updateMeta();
       window.setTimeout(function () {
-        busy = false;
-        clearStageRadius(incoming);
-        incoming.className = 'sc-card is-front';
-        incoming.style.pointerEvents = 'auto';
-        setInfoOpacity(incoming, '', false);
-        setWashInstant(incoming, 0);
+        var parked = front.style.transform || poseFor(1);
         setPlateMotion(farPlate, false);
         farPlate.style.opacity = '1';
-        setInfoOpacity(front, '', false);
-        setWashInstant(front, 0);
-        layout(false, -1);
-        liftStack(false);
-        releaseFolderSoon();
+        farPlate.style.zIndex = '7';
+        farPlate.style.backgroundColor = plateFill(incoming, 1);
+        setOrigin(farPlate, 'right');
+        setTransform(farPlate, parked);
+        farPlate.offsetWidth;
+        settleFlowCards(front, incoming);
       }, duration + 40);
     }
     function stepBack() {
@@ -2234,12 +2396,13 @@ window.startDeveloperHome = function () {
       if (!showcaseFlows()) return;
       stackHovering = true;
       setFolderOpen(true);
+      placeFlowHover(true);
     });
     stack.addEventListener('mouseleave', function () {
       if (!showcaseFlows()) return;
       stackHovering = false;
-      if (folderCloseTimer) return;
-      setFolderOpen(false);
+      if (!folderCloseTimer) setFolderOpen(false);
+      placeFlowHover(true);
     });
     stack.addEventListener('click', function (event) {
       var node = event.target;
