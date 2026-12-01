@@ -1200,7 +1200,7 @@ window.startDeveloperHome = function () {
         icon: asset('case-icon-4.png'),
         image: asset('case-4.webp'),
         category: '手机 / PC',
-        tag: '版本更新即小首发',
+        tag: '版本更新等同首发',
         description:
           '围绕新版本用品牌专题提前预热，再结合更新唤起与上线通知带动老玩家回流，让每轮更新成为新的发行节点。',
         url: 'https://www.taptap.cn/app/168332',
@@ -1561,25 +1561,108 @@ window.startDeveloperHome = function () {
       stage.style.transition = timing;
       stage.style.borderRadius = '';
     }
+    function flowTitleWidth(heading) {
+      var cs;
+      var probe;
+      var lines;
+      var line;
+      var nodes;
+      var i;
+      var node;
+      var text;
+      var max;
+      if (!heading || !window.getComputedStyle) return 0;
+      cs = window.getComputedStyle(heading);
+      probe = document.createElement('span');
+      probe.style.position = 'absolute';
+      probe.style.left = '-9999px';
+      probe.style.top = '0';
+      probe.style.whiteSpace = 'nowrap';
+      probe.style.fontFamily = cs.fontFamily;
+      probe.style.fontSize = cs.fontSize;
+      probe.style.fontWeight = cs.fontWeight;
+      probe.style.fontStyle = cs.fontStyle;
+      probe.style.letterSpacing = cs.letterSpacing;
+      document.body.appendChild(probe);
+      lines = ['', ''];
+      line = 0;
+      nodes = heading.childNodes;
+      for (i = 0; i < nodes.length; i++) {
+        node = nodes[i];
+        if (node.nodeType === 1 && String(node.tagName).toUpperCase() === 'BR') {
+          line = line + 1;
+          if (line > 1) line = 1;
+          continue;
+        }
+        text = node.textContent || '';
+        lines[line] += text;
+      }
+      max = 0;
+      for (i = 0; i < lines.length; i++) {
+        if (!lines[i]) continue;
+        probe.textContent = lines[i];
+        if (probe.offsetWidth > max) max = probe.offsetWidth;
+      }
+      document.body.removeChild(probe);
+      return max;
+    }
+    function clearFlowHead() {
+      var head = showRoot.querySelector('.show-head');
+      var heading;
+      var titleBox;
+      if (!head) return;
+      if (head.classList) head.classList.remove('is-stack');
+      heading = head.querySelector('h2');
+      titleBox = heading ? heading.parentNode : null;
+      if (titleBox) titleBox.style.minWidth = '';
+    }
+    function stageRow() {
+      var node = stack;
+      while (node) {
+        if (node.className && node.className.indexOf('sc-stage-row') !== -1) return node;
+        node = node.parentNode;
+      }
+      return null;
+    }
+    function placeFlowFrame(row) {
+      var frame = row.getElementsByClassName('sc-flow-frame')[0];
+      var wrap = folder ? folder.parentNode : null;
+      if (!showcaseFlows()) {
+        if (!frame) return;
+        if (stack.parentNode === frame) row.insertBefore(stack, frame);
+        if (wrap && wrap.parentNode === frame) row.appendChild(wrap);
+        if (frame.parentNode) frame.parentNode.removeChild(frame);
+        return;
+      }
+      if (!frame) {
+        frame = document.createElement('div');
+        frame.className = 'sc-flow-frame';
+        row.appendChild(frame);
+      }
+      if (stack.parentNode !== frame) frame.appendChild(stack);
+      if (wrap && wrap.parentNode !== frame) frame.appendChild(wrap);
+    }
     function placeShowcasePicks() {
       var head = showRoot.querySelector('.show-head');
-      var row = stack.parentNode;
+      var row = stageRow();
       if (!picks || !head || !row) return;
       if (showcaseFlows()) {
         if (picks.parentNode !== head) head.appendChild(picks);
       } else if (picks.parentNode !== row) row.appendChild(picks);
     }
     function placeFlowFolder() {
-      var row = stack.parentNode;
+      var row = stageRow();
       var wrap = folder ? folder.parentNode : null;
       var side = showRoot.querySelector('.sc-side');
       var lid = showRoot.querySelector('.sc-folder__lid');
       if (!row || !wrap || !side || !lid) return;
       if (lid.className.indexOf('is-flow-lid') >= 0) lid.className = lid.className.replace(' is-flow-lid', '');
       if (lid.parentNode !== wrap) wrap.appendChild(lid);
-      if (showcaseFlows()) {
-        if (wrap.parentNode !== row) row.appendChild(wrap);
-      } else if (wrap.parentNode !== side) side.appendChild(wrap);
+      if (showcaseFlows()) placeFlowFrame(row);
+      else {
+        placeFlowFrame(row);
+        if (wrap.parentNode !== side) side.appendChild(wrap);
+      }
     }
     function resetFlowBg(row) {
       var bg = row.getElementsByClassName('sc-flow-bg')[0];
@@ -1588,16 +1671,53 @@ window.startDeveloperHome = function () {
       bg.style.marginLeft = '';
       row.style.minHeight = '';
     }
-    function placeFlowBg(row) {
+    function placeFlowBg(row, bgW, scale) {
       var bg = row.getElementsByClassName('sc-flow-bg')[0];
+      var widthPx;
+      var rowRect;
+      var shift;
+      var fit;
+      var baseW;
+      var ratioH;
       if (!bg) return;
-      var rowRect = row.getBoundingClientRect();
-      var shift = Math.round(window.innerWidth / 2 - (rowRect.left + rowRect.width / 2));
+      fit = scale || 1;
+      baseW = bgW || 1800;
+      widthPx = Math.round(baseW * fit);
+      rowRect = row.getBoundingClientRect();
+      shift = Math.round(window.innerWidth / 2 - (rowRect.left + rowRect.width / 2));
       bg.style.left = '50%';
-      bg.style.marginLeft = shift - 750 + 'px';
+      bg.style.width = widthPx + 'px';
+      bg.style.marginLeft = shift - Math.round(widthPx / 2) - 4 + 'px';
+      ratioH = 935;
+      if (bg.naturalWidth) ratioH = Math.round((baseW * bg.naturalHeight) / bg.naturalWidth);
+      bg.style.height = Math.round((ratioH - 80) * fit) + 'px';
+    }
+    function placeFlowMeta(portrait) {
+      var cards = stack.getElementsByClassName('sc-card');
+      var i;
+      var meta;
+      var copy;
+      var stage;
+      var link;
+      for (i = 0; i < cards.length; i++) {
+        meta = cards[i].getElementsByClassName('sc-meta')[0];
+        copy = cards[i].getElementsByClassName('sc-copy')[0];
+        stage = cards[i].getElementsByClassName('sc-stage')[0];
+        if (!meta || !copy || !stage) continue;
+        if (portrait) {
+          if (meta.parentNode !== copy) copy.insertBefore(meta, copy.firstChild);
+          meta.style.opacity = '';
+          meta.style.webkitTransition = '';
+          meta.style.transition = '';
+        } else if (meta.parentNode === copy) {
+          link = stage.getElementsByClassName('sc-link')[0];
+          if (link) stage.insertBefore(meta, link);
+          else stage.appendChild(meta);
+        }
+      }
     }
     function fitFlowStack() {
-      var row = stack.parentNode;
+      var row = stageRow();
       if (!row) return;
       var width = row.clientWidth;
       if (!width) return;
@@ -1611,7 +1731,7 @@ window.startDeveloperHome = function () {
       if (portrait) {
         stackW = width;
         var photoH = Math.round((stackW * 9) / 16);
-        h = photoH + 248;
+        h = photoH + 208;
         stack.style.setProperty('--sc-photo-h', photoH + 'px');
         stack.style.setProperty('--sc-copy-top', photoH - 48 + 'px');
       }
@@ -1624,17 +1744,19 @@ window.startDeveloperHome = function () {
           stack.classList.remove('is-wide');
         }
       }
+      placeFlowMeta(portrait);
       var bottomRoom = 220;
       var topRoom = 56;
       if (window.getComputedStyle) {
         var parsed = parseFloat(window.getComputedStyle(stack).bottom);
         if (parsed > 0) bottomRoom = parsed;
       }
-      var bg = row.getElementsByClassName('sc-flow-bg')[0];
-      var bgH = 780;
-      if (bg && bg.naturalWidth) bgH = Math.round((1500 * bg.naturalHeight) / bg.naturalWidth);
+      if (stack.parentNode && stack.parentNode.className.indexOf('sc-flow-frame') !== -1) bottomRoom -= 8;
       var need = h + topRoom + bottomRoom;
-      row.style.minHeight = (bgH > need ? bgH : need) + 'px';
+      var rowH = need;
+      var bgW = 1800;
+      placeFlowBg(row, bgW, portrait ? 0.736 : 1);
+      row.style.minHeight = rowH + 'px';
       stack.style.webkitFlex = '0 0 auto';
       stack.style.flex = '0 0 auto';
       stack.style.width = stackW + 'px';
@@ -1643,20 +1765,31 @@ window.startDeveloperHome = function () {
       row.style.paddingTop = '0px';
       if (!picks) return;
       picks.style.display = '';
-      picks.style.width = 'auto';
       picks.style.height = 'auto';
       picks.style.marginLeft = '';
       var buttons = picks.getElementsByTagName('button');
       var n = buttons.length;
       var gap = 4;
-      var size = 88;
-      if (window.innerWidth <= 980) {
-        var avail = showRoot.querySelector('.show-head');
-        var room = avail ? avail.clientWidth : width;
-        size = Math.floor((room - gap * (n - 1)) / n);
-        if (size > 88) size = 88;
-        if (size < 58) size = 58;
+      var size = 94;
+      var head = showRoot.querySelector('.show-head');
+      var narrowPicks = window.innerWidth < 980;
+      picks.style.width = 'auto';
+      var room = head ? head.clientWidth : width;
+      var picksNeed = n * size + (n > 1 ? gap * (n - 1) : 0);
+      if (room > 0 && picksNeed > room) {
+        if (narrowPicks && n > 1) {
+          picks.style.width = '100%';
+          size = (room - gap * (n - 1)) / n;
+        } else {
+          size = Math.floor((room - gap * (n - 1)) / n);
+        }
+        if (size < 1) size = 1;
+        picksNeed = n * size + (n > 1 ? gap * (n - 1) : 0);
       }
+      var pickScale = size / 94;
+      picks.style.setProperty('--sc-pick-radius', 22 * pickScale + 'px');
+      picks.style.setProperty('--sc-pick-radius-on', 27 * pickScale + 'px');
+      picks.style.setProperty('--sc-pick-img-radius', 18 * pickScale + 'px');
       var bi;
       for (bi = 0; bi < n; bi++) {
         buttons[bi].style.width = size + 'px';
@@ -1664,6 +1797,19 @@ window.startDeveloperHome = function () {
         buttons[bi].style.marginTop = '0px';
         buttons[bi].style.marginBottom = '0px';
         buttons[bi].style.marginLeft = bi === 0 ? '0px' : gap + 'px';
+        buttons[bi].style.webkitFlex = '0 0 auto';
+        buttons[bi].style.flex = '0 0 auto';
+      }
+      var heading = head ? head.querySelector('h2') : null;
+      var titleBox = heading ? heading.parentNode : null;
+      var titleMin = flowTitleWidth(heading);
+      var picksNeed = n * size + (n > 1 ? gap * (n - 1) : 0);
+      var stacked = false;
+      if (titleBox) titleBox.style.minWidth = titleMin ? Math.ceil(titleMin) + 'px' : '';
+      if (head && titleMin) stacked = head.clientWidth < titleMin + picksNeed;
+      if (head && head.classList) {
+        if (stacked) head.classList.add('is-stack');
+        else head.classList.remove('is-stack');
       }
     }
     function fitStack() {
@@ -1673,7 +1819,9 @@ window.startDeveloperHome = function () {
         fitFlowStack();
         return;
       }
-      var row = stack.parentNode;
+      placeFlowMeta(false);
+      clearFlowHead();
+      var row = stageRow();
       if (!row) return;
       resetFlowBg(row);
       var vertical = stackIsVertical();
@@ -1805,11 +1953,13 @@ window.startDeveloperHome = function () {
       wash.style.opacity = String(opacity);
     }
     function setInfoOpacity(node, opacity, animate, ms) {
-      var names = ['sc-copy', 'sc-meta', 'sc-link'];
+      var names = showcaseFlows() ? ['sc-title', 'sc-desc', 'sc-stat', 'sc-link'] : ['sc-copy', 'sc-meta', 'sc-link'];
       var duration = (typeof ms === 'number' ? ms : 360) / 1000;
       var timing = animate ? 'opacity ' + duration + 's ease' : 'none';
       var i;
       var part;
+      var meta;
+      var copy;
       for (i = 0; i < names.length; i++) {
         part = node.getElementsByClassName(names[i])[0];
         if (!part) continue;
@@ -1823,6 +1973,52 @@ window.startDeveloperHome = function () {
         part.style.transition = timing;
         part.style.opacity = String(opacity);
       }
+      if (!showcaseFlows()) return;
+      meta = node.getElementsByClassName('sc-meta')[0];
+      copy = node.getElementsByClassName('sc-copy')[0];
+      if (opacity === '') {
+        if (meta) {
+          meta.style.webkitTransition = '';
+          meta.style.transition = '';
+          meta.style.opacity = '';
+        }
+        if (copy) {
+          copy.style.webkitTransition = '';
+          copy.style.transition = '';
+          copy.style.opacity = '';
+        }
+        return;
+      }
+      if (copy) {
+        copy.style.webkitTransition = 'none';
+        copy.style.transition = 'none';
+        copy.style.opacity = '1';
+      }
+      if (!meta) return;
+      if (opacity === 0 || opacity === '0') {
+        meta.style.webkitTransition = timing;
+        meta.style.transition = timing;
+        meta.style.opacity = '0';
+        return;
+      }
+      meta.style.webkitTransition = 'none';
+      meta.style.transition = 'none';
+      meta.style.opacity = '1';
+    }
+    function warmFlowTagBlur(card) {
+      var meta = card.getElementsByClassName('sc-meta')[0];
+      var tags;
+      var i;
+      if (!meta) return;
+      tags = meta.getElementsByTagName('span');
+      for (i = 0; i < tags.length; i++) {
+        tags[i].style.webkitTransform = 'translate3d(0,0,0)';
+        tags[i].style.transform = 'translate3d(0,0,0)';
+      }
+      meta.style.webkitTransition = 'none';
+      meta.style.transition = 'none';
+      meta.style.opacity = '1';
+      meta.offsetWidth;
     }
     function ensureFlowPlates() {
       var i;
@@ -1855,6 +2051,8 @@ window.startDeveloperHome = function () {
         duration +
         's cubic-bezier(.22,.61,.36,1), background-color ' +
         duration +
+        's cubic-bezier(.22,.61,.36,1), opacity ' +
+        duration +
         's cubic-bezier(.22,.61,.36,1)';
       node.style.webkitTransition = value.replace('transform ', '-webkit-transform ');
       node.style.transition = value;
@@ -1870,7 +2068,7 @@ window.startDeveloperHome = function () {
       for (p = 0; p < flowPlates.length; p++) {
         setPlateMotion(flowPlates[p], animate, ms);
         setOrigin(flowPlates[p], 'right');
-        flowPlates[p].style.opacity = '1';
+        flowPlates[p].style.opacity = p === flowPlates.length - 1 ? '0.6' : '1';
         flowPlates[p].style.zIndex = String(7 - p);
         flowPlates[p].style.backgroundColor = plateFill(nodes[head], p + 1);
         setTransform(flowPlates[p], poseFor(p + 1));
@@ -1968,37 +2166,42 @@ window.startDeveloperHome = function () {
       back.style.backgroundColor = plateFill(incoming, 3);
       setOrigin(back, 'right');
       setTransform(back, poseFor(4));
+      warmFlowTagBlur(incoming);
       incoming.offsetWidth;
       var incomingWash = cardWash(incoming);
       if (incomingWash) incomingWash.offsetWidth;
       back.offsetWidth;
-      setTransition(incoming, true, duration);
-      setTransform(incoming, poseFor(0));
-      fadeWash(incoming, 0, fadeMs);
-      setInfoOpacity(incoming, 1, true, fadeMs);
-      setPlateMotion(mid, true, duration);
-      mid.style.zIndex = '7';
-      mid.style.opacity = '1';
-      mid.style.backgroundColor = plateFill(incoming, 1);
-      setOrigin(mid, 'right');
-      setTransform(mid, poseFor(1));
-      setPlateMotion(rear, true, duration);
-      rear.style.zIndex = '6';
-      rear.style.opacity = '1';
-      rear.style.backgroundColor = plateFill(incoming, 2);
-      setOrigin(rear, 'right');
-      setTransform(rear, poseFor(2));
-      setPlateMotion(back, true, duration);
-      back.style.zIndex = '5';
-      back.style.opacity = '1';
-      setOrigin(back, 'right');
-      setTransform(back, poseFor(3));
-      flowPlates = [mid, rear, back];
-      head = incomingIndex;
-      updateMeta();
-      window.setTimeout(function () {
-        settleFlowCards(front, incoming);
-      }, duration + 40);
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () {
+          setTransition(incoming, true, duration);
+          setTransform(incoming, poseFor(0));
+          fadeWash(incoming, 0, fadeMs);
+          setInfoOpacity(incoming, 1, true, fadeMs);
+          setPlateMotion(mid, true, duration);
+          mid.style.zIndex = '7';
+          mid.style.opacity = '1';
+          mid.style.backgroundColor = plateFill(incoming, 1);
+          setOrigin(mid, 'right');
+          setTransform(mid, poseFor(1));
+          setPlateMotion(rear, true, duration);
+          rear.style.zIndex = '6';
+          rear.style.opacity = '1';
+          rear.style.backgroundColor = plateFill(incoming, 2);
+          setOrigin(rear, 'right');
+          setTransform(rear, poseFor(2));
+          setPlateMotion(back, true, duration);
+          back.style.zIndex = '5';
+          back.style.opacity = '0.6';
+          setOrigin(back, 'right');
+          setTransform(back, poseFor(3));
+          flowPlates = [mid, rear, back];
+          head = incomingIndex;
+          updateMeta();
+          window.setTimeout(function () {
+            settleFlowCards(front, incoming);
+          }, duration + 40);
+        });
+      });
     }
     function settleFlowCards(front, incoming) {
       busy = false;
@@ -2177,7 +2380,7 @@ window.startDeveloperHome = function () {
       setTransform(nearPlate, poseFor(2));
       setPlateMotion(midPlate, true, duration);
       midPlate.style.zIndex = '5';
-      midPlate.style.opacity = '1';
+      midPlate.style.opacity = '0.6';
       midPlate.style.backgroundColor = plateFill(incoming, 3);
       setOrigin(midPlate, 'right');
       setTransform(midPlate, poseFor(3));
@@ -2423,6 +2626,12 @@ window.startDeveloperHome = function () {
       fitStack();
       if (!busy) layout(false, -1);
     });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        fitStack();
+        if (!busy) layout(false, -1);
+      });
+    }
     var flowBg = showRoot.querySelector('.sc-flow-bg');
     if (flowBg) {
       flowBg.addEventListener('load', function () {
@@ -2664,6 +2873,7 @@ window.startDeveloperHome = function () {
     var root = document.querySelector('.growth-curve');
     var plate = document.querySelector('.mod-plate');
     var money = document.querySelector('.mod-money');
+    var growthMod = document.querySelector('.mod-growth');
     var svg = root && root.querySelector('.growth-curve__svg');
     var tip = root && root.querySelector('.growth-tip');
     var dateEl = root && root.querySelector('.growth-tip__date');
@@ -2713,8 +2923,6 @@ window.startDeveloperHome = function () {
     var cursor;
     var endDot;
     var activeDot;
-    var narrowQuery = window.matchMedia('(max-width: 639px)');
-
     function svgEl(name, attrs) {
       var node = document.createElementNS(NS, name);
       var key;
@@ -2772,9 +2980,6 @@ window.startDeveloperHome = function () {
         d += ' ' + num(pts[i + 1].x) + ',' + num(pts[i + 1].y);
       }
       return d;
-    }
-    function chartHeight() {
-      return narrowQuery.matches ? 200 : 400;
     }
     function build(height) {
       var defs = svgEl('defs');
@@ -2858,7 +3063,13 @@ window.startDeveloperHome = function () {
         'stroke-linecap': 'round',
         visibility: 'hidden',
       });
-      endDot = svgEl('circle', { class: 'growth-curve__end', r: '4', fill: '#8ce8c9' });
+      endDot = svgEl('circle', {
+        class: 'growth-curve__end growth-curve__active',
+        r: '7',
+        fill: '#00d9c5',
+        stroke: '#0e1931',
+        'stroke-width': '4',
+      });
       activeDot = svgEl('circle', {
         class: 'growth-curve__active',
         r: '7',
@@ -2948,13 +3159,42 @@ window.startDeveloperHome = function () {
     function layout() {
       if (!document.querySelector('.dc.dc--night')) {
         hide();
+        if (growthMod) growthMod.style.marginTop = '';
         return;
       }
-      var height = chartHeight();
-      root.style.height = height + 'px';
-      root.style.top = money.offsetTop + money.offsetHeight - height / 2 - 20 + 'px';
       var width = root.clientWidth;
       if (!width) return;
+      var sizeWidth = width;
+      if (sizeWidth > 1280) sizeWidth = 1280;
+      if (sizeWidth < 640) sizeWidth = 640;
+      var scale = sizeWidth / 1440;
+      var baseHeight = 400 * scale;
+      var plot = 384 * scale;
+      if (growthMod) growthMod.style.marginTop = 240 * scale + 'px';
+      var srcW = 3852.5;
+      var srcH = 570.9992065429688;
+      var cubics = [
+        [167, 563.6658730506897, 537.3000030517578, 544.1992073059082, 682.5, 524.9992065429688],
+        [864, 500.99920654296875, 897.5, 553.9992065429688, 1055, 539.4992065429688],
+        [1212.5, 524.9992065429688, 1250.7882995605469, 428.1511878967285, 1360, 365.4989318847656],
+        [1455, 310.9996032714844, 1493.3277740478516, 516.6343765258789, 1660.5, 436.9996032714844],
+        [1935.4961301, 305.999206543, 2144.4861301, 355.374206543, 2384.9961301, 336.500206543],
+        [2607.9961301, 319.000206543, 2636.9961301, 130.000206543, 2725.4961301, 53.500206543],
+        [2780.9461301, 5.573206543, 2840.6061301, 121.047206543, 2910.4961301, -2.999793457],
+        [3072.4961301, -290.499793457, 3107.9961301, -33.999793457, 3205.4961301, -22.999793457],
+        [3302.9961301, -11.999793457, 3318.4261301, -145.546793457, 3481.9961301, -175.999793457],
+        [3669.9961301, -210.999793457, 3693.6961301, -202.157793457, 3851.9961301, -376.999793457],
+      ];
+      var peak = cubics[cubics.length - 1][5];
+      var extra = (-peak / srcH) * plot;
+      var height = baseHeight + extra;
+      var drop = 50;
+      if (width <= 980) drop += 80;
+      else drop += 60;
+      drop -= 40;
+      root.style.height = height + 'px';
+      root.style.top =
+        money.offsetTop + money.offsetHeight - baseHeight / 2 - 20 * scale - extra + 80 * scale - 80 + drop + 'px';
       if (!built) build(height);
       var guide = svg.querySelector('#gc-guide');
       if (guide) guide.setAttribute('y2', String(height));
@@ -2964,26 +3204,12 @@ window.startDeveloperHome = function () {
       svg.setAttribute('width', String(width));
       svg.setAttribute('height', String(height));
       svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-      var plot = height - 16;
-      var srcW = 3852.5;
-      var srcH = 570.9992065429688;
-      var cubics = [
-        [167, 563.6658730506897, 537.3000030517578, 544.1992073059082, 682.5, 524.9992065429688],
-        [864, 500.99920654296875, 897.5, 553.9992065429688, 1055, 539.4992065429688],
-        [1212.5, 524.9992065429688, 1250.7882995605469, 428.1511878967285, 1360, 365.4989318847656],
-        [1455, 310.9996032714844, 1493.3277740478516, 516.6343765258789, 1660.5, 436.9996032714844],
-        [1935.5, 305.9996032714844, 2017.5, 424.4999580383301, 2257, 395.5],
-        [2496.5, 366.5000419616699, 2505.5, 219.5, 2617, 280],
-        [2728.5, 340.5, 2791.5, 266.4995880126953, 2912.5, 138.4995880126953],
-        [3033.5, 10.499588012695312, 3080.5, 80.00039672851562, 3177.5, 170],
-        [3274.5, 259.9996032714844, 3314.3966674804688, 163.8013801574707, 3473, 113.5],
-        [3627.5, 64.5, 3586, 231.5, 3852.5, 0],
-      ];
+      var drawWidth = width - 16 - 9;
       function mapX(x) {
-        return (x / srcW) * width;
+        return (x / srcW) * drawWidth;
       }
       function mapY(y) {
-        return 16 + (y / srcH) * plot;
+        return 16 * scale + extra + (y / srcH) * plot;
       }
       function bez(a, b, c, d, t) {
         var u = 1 - t;
@@ -3013,7 +3239,9 @@ window.startDeveloperHome = function () {
         sx = c[4];
         sy = c[5];
       }
-      var areaD = d + 'L' + num(points[points.length - 1].x) + ',16L' + num(points[0].x) + ',16Z';
+      var cap = mapY(peak);
+      var areaD =
+        d + 'L' + num(points[points.length - 1].x) + ',' + num(cap) + 'L' + num(points[0].x) + ',' + num(cap) + 'Z';
       line.setAttribute('d', d);
       area.setAttribute('d', areaD);
       endDot.setAttribute('cx', String(points[points.length - 1].x));
@@ -3064,8 +3292,6 @@ window.startDeveloperHome = function () {
     });
     svg.addEventListener('blur', hide);
     window.addEventListener('resize', layout);
-    if (narrowQuery.addEventListener) narrowQuery.addEventListener('change', layout);
-    else if (narrowQuery.addListener) narrowQuery.addListener(layout);
     if (window.MutationObserver) {
       var dc = document.querySelector('.dc');
       if (dc) new MutationObserver(layout).observe(dc, { attributes: true, attributeFilter: ['class'] });

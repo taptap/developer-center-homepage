@@ -1259,16 +1259,18 @@ onBeforeUnmount(function () {
               </ul>
             </div>
             <div class="prompt-deck__panel">
-              <p class="prompt-deck__line">
-                查阅
-                <a
-                  class="prompt-deck__url"
-                  :href="nightLayout ? links.agentPrompt : links.llmsPrompt"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >{{ nightLayout ? links.agentPrompt : links.llmsPrompt }}</a
-                >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
-              </p>
+              <div class="prompt-deck__main">
+                <p class="prompt-deck__line">
+                  查阅
+                  <a
+                    class="prompt-deck__url"
+                    :href="nightLayout ? links.agentPrompt : links.llmsPrompt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{{ nightLayout ? links.agentPrompt : links.llmsPrompt }}</a
+                  >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
+                </p>
+              </div>
               <div class="prompt-deck__bar" id="promptDeckBar">
                 <div class="prompt-deck__tools" id="promptDeckTools" aria-hidden="true">
                   <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
@@ -1294,6 +1296,21 @@ onBeforeUnmount(function () {
                   </svg>
                 </div>
                 <div class="prompt-deck__actions">
+                  <button class="prompt-deck__send" type="button" aria-label="复制 Prompt 指令" @click="copyDeckPrompt">
+                    <svg class="prompt-deck__send-line" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                      <path
+                        d="M21.7378 10.6873L5.98779 1.69765C5.72212 1.54809 5.41719 1.48304 5.11362 1.51115C4.81005 1.53927 4.52226 1.65922 4.28857 1.85502C4.05489 2.05082 3.88643 2.31318 3.80561 2.60715C3.7248 2.90111 3.73548 3.21272 3.83623 3.50046L6.70779 11.9998L3.83623 20.5001C3.75631 20.7263 3.73181 20.9684 3.76479 21.206C3.79776 21.4436 3.88725 21.6699 4.02573 21.8658C4.16422 22.0616 4.34767 22.2215 4.56069 22.3318C4.77371 22.4421 5.01008 22.4997 5.24998 22.4998C5.5106 22.4993 5.76668 22.4315 5.99341 22.303L21.7359 13.2983C21.9681 13.1682 22.1615 12.9787 22.2963 12.7492C22.4311 12.5197 22.5024 12.2585 22.5028 11.9923C22.5033 11.7262 22.433 11.4647 22.299 11.2347C22.1651 11.0047 21.9723 10.8145 21.7406 10.6836L21.7378 10.6873ZM5.24998 20.9998C5.25038 20.9961 5.25038 20.9923 5.24998 20.9886L8.0381 12.7498H13.5C13.6989 12.7498 13.8897 12.6708 14.0303 12.5302C14.171 12.3895 14.25 12.1987 14.25 11.9998C14.25 11.8009 14.171 11.6102 14.0303 11.4695C13.8897 11.3289 13.6989 11.2498 13.5 11.2498H8.0381L5.2556 3.01484C5.25468 3.00953 5.25277 3.00444 5.24998 2.99984L21 11.9839L5.24998 20.9998Z"
+                        fill="#22263F"
+                        fill-opacity="0.4"
+                      />
+                    </svg>
+                    <svg class="prompt-deck__send-fill" viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
+                      <path
+                        d="M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z"
+                        fill="#22263F"
+                      />
+                    </svg>
+                  </button>
                   <button
                     class="prompt-deck__copy"
                     :class="{ 'is-copied': deckCopied }"
@@ -1332,21 +1349,6 @@ onBeforeUnmount(function () {
                       <span class="prompt-deck__copy-idle">{{ nightLayout ? '复制指令' : deckCopyLabel }}</span>
                       <span class="prompt-deck__copy-done">{{ nightLayout ? '已复制' : '已复制指令' }}</span>
                     </span>
-                  </button>
-                  <button class="prompt-deck__send" type="button" aria-label="复制 Prompt 指令" @click="copyDeckPrompt">
-                    <svg class="prompt-deck__send-line" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                      <path
-                        d="M21.7378 10.6873L5.98779 1.69765C5.72212 1.54809 5.41719 1.48304 5.11362 1.51115C4.81005 1.53927 4.52226 1.65922 4.28857 1.85502C4.05489 2.05082 3.88643 2.31318 3.80561 2.60715C3.7248 2.90111 3.73548 3.21272 3.83623 3.50046L6.70779 11.9998L3.83623 20.5001C3.75631 20.7263 3.73181 20.9684 3.76479 21.206C3.79776 21.4436 3.88725 21.6699 4.02573 21.8658C4.16422 22.0616 4.34767 22.2215 4.56069 22.3318C4.77371 22.4421 5.01008 22.4997 5.24998 22.4998C5.5106 22.4993 5.76668 22.4315 5.99341 22.303L21.7359 13.2983C21.9681 13.1682 22.1615 12.9787 22.2963 12.7492C22.4311 12.5197 22.5024 12.2585 22.5028 11.9923C22.5033 11.7262 22.433 11.4647 22.299 11.2347C22.1651 11.0047 21.9723 10.8145 21.7406 10.6836L21.7378 10.6873ZM5.24998 20.9998C5.25038 20.9961 5.25038 20.9923 5.24998 20.9886L8.0381 12.7498H13.5C13.6989 12.7498 13.8897 12.6708 14.0303 12.5302C14.171 12.3895 14.25 12.1987 14.25 11.9998C14.25 11.8009 14.171 11.6102 14.0303 11.4695C13.8897 11.3289 13.6989 11.2498 13.5 11.2498H8.0381L5.2556 3.01484C5.25468 3.00953 5.25277 3.00444 5.24998 2.99984L21 11.9839L5.24998 20.9998Z"
-                        fill="#22263F"
-                        fill-opacity="0.4"
-                      />
-                    </svg>
-                    <svg class="prompt-deck__send-fill" viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
-                      <path
-                        d="M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z"
-                        fill="#22263F"
-                      />
-                    </svg>
                   </button>
                 </div>
               </div>
