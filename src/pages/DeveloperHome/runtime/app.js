@@ -176,6 +176,28 @@ window.startDeveloperHome = function () {
     }
     markTrigger(id);
     showShare(id);
+    syncMegaFocus();
+  }
+  function syncMegaFocus() {
+    if (!track) return;
+    var panes = track.getElementsByClassName('mega-panel');
+    var shares = document.getElementsByClassName('mega-aside');
+    var open = shell.className.indexOf('is-on') !== -1;
+    var i;
+    var node;
+    var active;
+    for (i = 0; i < panes.length; i++) {
+      node = panes[i];
+      active = open && node.className.indexOf('is-active') !== -1;
+      if (active) node.removeAttribute('inert');
+      else node.setAttribute('inert', '');
+    }
+    for (i = 0; i < shares.length; i++) {
+      node = shares[i];
+      active = open && node.className.indexOf('is-on') !== -1;
+      if (active) node.removeAttribute('inert');
+      else node.setAttribute('inert', '');
+    }
   }
   function showShare(id) {
     var share = document.getElementById('megaShare');
@@ -194,6 +216,7 @@ window.startDeveloperHome = function () {
     shell.className = 'mega-shell';
     markTrigger('');
     showShare('');
+    syncMegaFocus();
   }
   function scheduleClose() {
     if (closeTimer) window.clearTimeout(closeTimer);

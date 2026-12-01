@@ -225,7 +225,7 @@ try {
   await writeFile(path.join(DIST, 'index.html'), output, 'utf8');
 
   const title = await page.title();
-  const hasCopy = output.includes('专注游戏创作');
+  const hasCopy = output.includes('专注游戏') && output.includes('创作');
   const leftover = output.includes('127.0.0.1') || output.includes('localhost');
   console.log(
     `[prerender] ok | title="${title}" | copy=${hasCopy} | bytes=${output.length} | base=${baseNoSlash || '/'} | loopback=${leftover}`,

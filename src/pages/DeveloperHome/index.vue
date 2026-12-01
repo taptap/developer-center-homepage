@@ -375,7 +375,7 @@ onBeforeUnmount(function () {
       <div class="mega-shell" id="megaShell">
         <div class="mega-shell__frame" id="megaFrame">
           <div class="mega-shell__track" id="megaTrack">
-            <div class="mega-panel" id="mega-products" aria-labelledby="trigger-products">
+            <div class="mega-panel" id="mega-products" inert aria-labelledby="trigger-products">
               <div class="mega-grid">
                 <div class="mega-main">
                   <a class="mega-overview" :href="links.docs"
@@ -522,7 +522,7 @@ onBeforeUnmount(function () {
                 </div>
               </div>
             </div>
-            <div class="mega-panel" id="mega-developers" aria-labelledby="trigger-developers">
+            <div class="mega-panel" id="mega-developers" inert aria-labelledby="trigger-developers">
               <div class="mega-grid">
                 <div class="mega-main">
                   <a class="mega-overview" :href="links.docsSdk"
@@ -639,7 +639,7 @@ onBeforeUnmount(function () {
                 </div>
               </div>
             </div>
-            <div class="mega-panel" id="mega-business" aria-labelledby="trigger-business">
+            <div class="mega-panel" id="mega-business" inert aria-labelledby="trigger-business">
               <div class="mega-grid">
                 <div class="mega-main">
                   <div class="mega-cols">
@@ -777,7 +777,7 @@ onBeforeUnmount(function () {
             </div>
           </div>
           <div class="mega-share" id="megaShare">
-            <aside class="mega-aside" data-share="products">
+            <aside class="mega-aside" data-share="products" inert>
               <div class="mega-feature">
                 <h3>让你的游戏，<br />走向更多玩家。</h3>
                 <p>了解发布流程，选择适合游戏的服务。</p>
@@ -806,7 +806,7 @@ onBeforeUnmount(function () {
                 ></a>
               </div>
             </aside>
-            <aside class="mega-aside" data-share="developers">
+            <aside class="mega-aside" data-share="developers" inert>
               <div class="mega-feature">
                 <h3>与 AI Agent，<br />一起开发。</h3>
                 <p>复制 Prompt，把项目和任务交给你常用的 AI Agent。</p>
@@ -850,7 +850,7 @@ onBeforeUnmount(function () {
                 ></a>
               </div>
             </aside>
-            <aside class="mega-aside" data-share="business">
+            <aside class="mega-aside" data-share="business" inert>
               <div class="mega-feature">
                 <h3>让好作品，<br />持续成长。</h3>
                 <p>从预约到上线，找到当前阶段的运营重点。</p>
