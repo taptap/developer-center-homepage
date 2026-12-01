@@ -40,6 +40,7 @@ window.addEventListener('pageshow', function (event) {
 
 <style>
 .home {
+  background: #f3f4f6;
   /* `100dvh` follows the mobile browser toolbars; the `100vh` line is the fallback for
      engines without dynamic viewport units. */
   max-height: 100vh;
