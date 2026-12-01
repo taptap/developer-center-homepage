@@ -6881,6 +6881,37 @@ button.hero-btn svg {
     position: static;
     margin: 16px auto;
   }
+  .hero--board .studio-choice {
+    margin: 0;
+  }
+  .hero--board .studio-launch {
+    margin: 18px auto 0;
+  }
+}
+@media (max-width: 480px) {
+  .hero--board .studio-choice,
+  .hero--board .studio-choice:first-child,
+  .hero--board .studio-choice:nth-child(3) {
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+    width: auto;
+    margin: 0;
+    text-align: center;
+  }
+  .hero--board .studio-choice__label,
+  .hero--board .studio-choice:nth-child(3) .studio-choice__label {
+    height: auto;
+    margin: 12px 0 0;
+    font-size: 14px;
+    text-align: center;
+  }
+  .hero--board .studio-times {
+    -webkit-align-self: flex-start;
+    align-self: flex-start;
+    margin: 23px 36px 0;
+  }
 }
 
 .hero--board .prompt-deck.studio-services {
@@ -8851,10 +8882,12 @@ button.hero-btn svg {
   }
 }
 /* 768 以下顶栏改为无边框通栏，菜单收进全屏层。颜色仍随滚动和昼夜切换。 */
-@media (max-width: 980px) and (min-width: 769px) {
+@media (max-width: 980px) {
   .brand img {
     width: 136px;
   }
+}
+@media (max-width: 980px) and (min-width: 769px) {
   .nav-trigger {
     padding: 0 8px;
     font-size: 14px;
@@ -8901,9 +8934,6 @@ button.hero-btn svg {
   }
   .nav {
     display: none;
-  }
-  .brand img {
-    width: 120px;
   }
   .tools .btn {
     height: 36px;
@@ -9091,12 +9121,8 @@ button.hero-btn svg {
     animation-delay: 0.08s;
   }
   .mnav__board {
-    display: -webkit-flex;
-    display: flex;
-    -webkit-flex-wrap: wrap;
-    flex-wrap: wrap;
-    margin-right: -12px;
-    margin-bottom: -12px;
+    display: block;
+    margin: 0;
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -9104,15 +9130,17 @@ button.hero-btn svg {
   }
   .mnav__card {
     display: block;
-    width: -webkit-calc(50% - 12px);
-    width: calc(50% - 12px);
-    margin: 0 12px 12px 0;
-    padding: 16px 14px 18px;
-    border: 1px solid #eceef1;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 16px;
+    border: 0;
     border-radius: 16px;
-    background: #fff;
+    background: #f3f4f6;
     color: #121417;
     box-sizing: border-box;
+  }
+  .mnav__card:last-child {
+    margin-bottom: 0;
   }
   .mnav__card:active {
     background: #f6f7f8;
@@ -9144,7 +9172,7 @@ button.hero-btn svg {
     line-height: 1.45;
   }
   .mnav__rows {
-    margin: 24px 0 0;
+    margin: 0;
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -9346,42 +9374,6 @@ button.hero-btn svg {
   }
 }
 
-@media (max-width: 459px) {
-  .mnav__board {
-    display: block;
-    margin-right: 0;
-    margin-bottom: 0;
-  }
-  .mnav__card {
-    display: -webkit-flex;
-    display: flex;
-    -webkit-flex-wrap: wrap;
-    flex-wrap: wrap;
-    -webkit-align-items: center;
-    align-items: center;
-    width: 100%;
-    margin: 0 0 12px;
-  }
-  .mnav__card:last-child {
-    margin-bottom: 0;
-  }
-  .mnav__rows {
-    margin-top: 12px;
-  }
-  .mnav__card .mnav__ico {
-    margin-bottom: 0;
-    margin-right: 8px;
-  }
-  .mnav__card strong {
-    -webkit-flex: 1 1 auto;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .mnav__card small {
-    width: 100%;
-    margin-top: 6px;
-  }
-}
 @-webkit-keyframes mnav-open {
   from {
     opacity: 0.01;
@@ -9506,9 +9498,6 @@ button.hero-btn svg {
 }
 
 @media (max-width: 360px) {
-  .brand img {
-    width: 104px;
-  }
   .tools .btn {
     padding: 0 10px;
   }

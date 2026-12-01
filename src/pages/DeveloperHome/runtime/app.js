@@ -224,6 +224,21 @@ window.startDeveloperHome = function () {
     svg.appendChild(path);
     return svg;
   }
+  function arrowNav() {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('class', 'mnav__chev');
+    svg.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', 'M5 11 L11 5 M6.5 5 H11 V9.5');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
   function navLinkByLabel(label) {
     var nodes = document.getElementsByClassName('mega-link');
     var i;
@@ -326,27 +341,6 @@ window.startDeveloperHome = function () {
     }
     if (added) host.appendChild(extra);
   }
-  function makeMobileCard(anchor, label, desc, iconAnchor) {
-    var card = document.createElement('a');
-    card.className = 'mnav__card';
-    card.href = anchor.getAttribute('href');
-    var ico = document.createElement('span');
-    ico.className = 'mnav__ico';
-    ico.setAttribute('aria-hidden', 'true');
-    var source = iconAnchor || anchor;
-    var icon = source ? source.getElementsByClassName('icon-regular')[0] : null;
-    if (icon) ico.appendChild(icon.cloneNode(true));
-    card.appendChild(ico);
-    var strong = document.createElement('strong');
-    strong.appendChild(document.createTextNode(label));
-    card.appendChild(strong);
-    if (desc) {
-      var small = document.createElement('small');
-      small.appendChild(document.createTextNode(desc));
-      card.appendChild(small);
-    }
-    return card;
-  }
   function ensureMobileNav() {
     var mastEl;
     var stage;
@@ -384,18 +378,7 @@ window.startDeveloperHome = function () {
     root = document.createElement('div');
     root.className = 'mnav__view';
     root.setAttribute('data-view', 'root');
-    board = document.createElement('div');
-    board.className = 'mnav__board';
-    featured = ['手机游戏', 'TapTap 登录', '广告变现', '游戏内购', '预约与预热'];
-    for (i = 0; i < featured.length; i++) {
-      source = navLinkByLabel(featured[i]);
-      if (!source) continue;
-      small = source.getElementsByTagName('small')[0];
-      board.appendChild(makeMobileCard(source, featured[i], small ? trimNavText(small.textContent) : '', source));
-    }
     docs = mastEl.getElementsByClassName('docs-direct')[0];
-    overviewIcon = document.getElementsByClassName('mega-overview')[0];
-    if (docs) board.appendChild(makeMobileCard(docs, '文档中心', '', overviewIcon));
     rows = document.createElement('div');
     rows.className = 'mnav__rows';
     sections = [
@@ -427,7 +410,16 @@ window.startDeveloperHome = function () {
       view.appendChild(groups);
       stage.appendChild(view);
     }
-    root.appendChild(board);
+    if (docs) {
+      row = document.createElement('a');
+      row.className = 'mnav__row';
+      row.href = docs.getAttribute('href');
+      label = document.createElement('span');
+      label.appendChild(document.createTextNode('文档中心'));
+      row.appendChild(label);
+      row.appendChild(arrowNav());
+      rows.appendChild(row);
+    }
     root.appendChild(rows);
     foot = document.createElement('div');
     foot.className = 'mnav__foot';
