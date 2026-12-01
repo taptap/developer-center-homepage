@@ -101,14 +101,8 @@ jobs:
       - name: Tracking contract
         run: pnpm run check:tracking
 
-      - name: Build with prerender
-        run: pnpm run build:release
-
-      - name: Audit dist (require prerender)
-        run: node scripts/audit-dist.mjs --require-prerender "--expect-base=$PUBLIC_BASE"
-
-      - name: Package release assets
-        run: node scripts/package-release.mjs
+      - name: Build, audit and package release assets
+        run: pnpm run build:bundle
 
       - name: Publish GitHub Release
         env:

@@ -18,7 +18,7 @@ const OUT = path.resolve('.release');
 const pkg = JSON.parse(readFileSync(path.resolve('package.json'), 'utf8'));
 
 /**
- * Version resolution: prefer the tag being released over `package.json`.
+ * Version resolution: share APP_VERSION with Vite, falling back to the release tag or package.json.
  *
  * Release tags are CalVer (`v2026.10.21`, same-day repeats `v2026.10.21.1`), so the asset
  * name always matches the release it is attached to even when `package.json` was not
@@ -30,8 +30,15 @@ const TAG_VERSION = /^v?(\d+(?:\.\d+)+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)
 const refName = process.env.GITHUB_REF_NAME ?? '';
 const onBranchRef = process.env.GITHUB_REF_TYPE === 'branch';
 const tagMatch = onBranchRef ? null : TAG_VERSION.exec(refName);
-const version = tagMatch ? tagMatch[1] : pkg.version;
-const versionSource = tagMatch ? `tag ${refName}` : 'package.json';
+const explicitVersion = process.env.APP_VERSION;
+if (explicitVersion && !TAG_VERSION.test(`v${explicitVersion}`)) {
+  throw new Error(`[package] invalid APP_VERSION: ${explicitVersion}`);
+}
+if (explicitVersion && tagMatch && explicitVersion !== tagMatch[1]) {
+  throw new Error(`[package] APP_VERSION ${explicitVersion} does not match tag ${refName}`);
+}
+const version = explicitVersion || tagMatch?.[1] || pkg.version;
+const versionSource = explicitVersion ? 'APP_VERSION' : tagMatch ? `tag ${refName}` : 'package.json';
 
 const name = pkg.name;
 
