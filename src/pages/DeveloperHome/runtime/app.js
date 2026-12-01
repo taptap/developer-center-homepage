@@ -3701,4 +3701,30 @@ window.startDeveloperHome = function () {
     layout();
   }
   mountGrowthCurve();
+  mountHeroDots();
 };
+function mountHeroDots() {
+  var hero = document.querySelector('.hero');
+  var field = hero && hero.querySelector('.hero__dot-field');
+  var dotFrame = 0;
+  var dotX = -999;
+  var dotY = -999;
+  if (!hero || !field) return;
+  function paintDotHighlight() {
+    dotFrame = 0;
+    field.style.setProperty('--mouse-x', dotX + 'px');
+    field.style.setProperty('--mouse-y', dotY + 'px');
+  }
+  hero.addEventListener('mousemove', function (event) {
+    var rect = hero.getBoundingClientRect();
+    dotX = event.clientX - rect.left;
+    dotY = event.clientY - rect.top;
+    if (dotFrame) return;
+    dotFrame = window.requestAnimationFrame(paintDotHighlight);
+  });
+  hero.addEventListener('mouseleave', function () {
+    dotX = -999;
+    dotY = -999;
+    if (!dotFrame) dotFrame = window.requestAnimationFrame(paintDotHighlight);
+  });
+}

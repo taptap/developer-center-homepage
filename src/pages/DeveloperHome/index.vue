@@ -895,6 +895,7 @@ onBeforeUnmount(function () {
         }"
       >
         <div v-if="nightLayout" class="hero-glow" aria-hidden="true"></div>
+        <div v-if="nightLayout" class="hero__dot-field" aria-hidden="true"></div>
         <div class="hero-art">
           <div class="hero-art__stage">
             <figure class="hl-fig hl-fig--side hl-fig--left">

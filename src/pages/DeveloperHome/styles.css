@@ -7350,6 +7350,10 @@ button.hero-btn svg {
     animation: none;
     opacity: 0.55;
   }
+  .hero__dot-field {
+    -webkit-transition: none;
+    transition: none;
+  }
 }
 .studio-wire-end {
   fill: #00d9c5;
@@ -7475,6 +7479,69 @@ button.hero-btn svg {
   z-index: 1;
   background: #f3f4f6;
   color: #121417;
+}
+.hero__dot-field {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: -webkit-radial-gradient(
+    1.6px 1.6px,
+    circle,
+    rgba(121, 255, 239, 0.55) 0,
+    rgba(121, 255, 239, 0.55) 1.4px,
+    transparent 1.6px
+  );
+  background-image: radial-gradient(
+    circle 1.6px at 1.6px 1.6px,
+    rgba(121, 255, 239, 0.55) 0,
+    rgba(121, 255, 239, 0.55) 1.4px,
+    transparent 1.6px
+  );
+  background-position: 0 0;
+  background-size: 28px 28px;
+  opacity: 0.55;
+  -webkit-mask-image:
+    -webkit-radial-gradient(
+      var(--mouse-x, -999px) var(--mouse-y, -999px),
+      circle,
+      #fff 0,
+      rgba(255, 255, 255, 0.58) 108px,
+      transparent 216px
+    ),
+    -webkit-radial-gradient(15% 47%, circle, #fff 0, rgba(255, 255, 255, 0.58) 150px, transparent 300px),
+    -webkit-radial-gradient(82% 47%, circle, #fff 0, rgba(255, 255, 255, 0.58) 150px, transparent 300px),
+    -webkit-radial-gradient(-4% 58%, circle, #fff 0, rgba(255, 255, 255, 0.58) 130px, transparent 260px),
+    -webkit-radial-gradient(104% 58%, circle, #fff 0, rgba(255, 255, 255, 0.58) 130px, transparent 260px),
+    -webkit-radial-gradient(36% -4%, circle, #fff 0, rgba(255, 255, 255, 0.58) 145px, transparent 290px),
+    -webkit-radial-gradient(96% 2%, circle, #fff 0, rgba(255, 255, 255, 0.58) 150px, transparent 300px);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over;
+  mask-image:
+    radial-gradient(
+      circle 216px at var(--mouse-x, -999px) var(--mouse-y, -999px),
+      #fff 0,
+      rgba(255, 255, 255, 0.58) 50%,
+      transparent 100%
+    ),
+    radial-gradient(circle 300px at 15% 47%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 300px at 82% 47%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 260px at -4% 58%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 260px at 104% 58%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 290px at 36% -4%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 300px at 96% 2%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%);
+  mask-repeat: no-repeat;
+  mask-composite: add;
+  -webkit-transition:
+    opacity 180ms ease,
+    -webkit-mask-image 100ms ease-out;
+  transition:
+    opacity 180ms ease,
+    -webkit-mask-image 100ms ease-out,
+    mask-image 100ms ease-out;
 }
 .hero-glow {
   position: absolute;
