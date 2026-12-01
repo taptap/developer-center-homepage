@@ -360,7 +360,14 @@ onBeforeUnmount(function () {
               height="36"
             /><span v-else-if="loggedIn" class="account__mono">{{ userInitial }}</span>
           </a>
-          <button class="burger" id="burger" type="button" aria-label="打开菜单" aria-expanded="false">
+          <button
+            class="burger"
+            id="burger"
+            type="button"
+            aria-label="打开菜单"
+            aria-expanded="false"
+            aria-controls="mnav"
+          >
             <span></span><span></span><span></span>
           </button>
         </div>
@@ -513,35 +520,6 @@ onBeforeUnmount(function () {
                     </div>
                   </div>
                 </div>
-                <aside class="mega-aside">
-                  <div class="mega-feature">
-                    <h3>让你的游戏，<br />走向更多玩家。</h3>
-                    <p>了解发布流程，选择适合游戏的服务。</p>
-                    <a class="mega-feature-link" :href="links.docsCreateGame"
-                      >查看发布指南<svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                        <path
-                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                        /></svg
-                    ></a>
-                  </div>
-                  <div class="mega-extra">
-                    <a class="" :href="links.docsSdk"
-                      >游戏服务总览
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span></a
-                    ><a class="" :href="links.docsAccount"
-                      >开发者账号与团队
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span
-                    ></a>
-                  </div>
-                </aside>
               </div>
             </div>
             <div class="mega-panel" id="mega-developers" aria-labelledby="trigger-developers">
@@ -659,50 +637,6 @@ onBeforeUnmount(function () {
                     </div>
                   </div>
                 </div>
-                <aside class="mega-aside">
-                  <div class="mega-feature">
-                    <h3>与 AI Agent，<br />一起开发。</h3>
-                    <p>复制 Prompt，把项目和任务交给你常用的 AI Agent。</p>
-                    <button data-action="preview-idea">
-                      复制 Prompt<svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                        <path
-                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                  <div class="mega-extra">
-                    <a class="" :href="links.cli"
-                      >Agent 工具总览
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span></a
-                    ><a class="" :href="links.docsSdkUpgrade"
-                      >TapSDK 版本升级
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span></a
-                    ><a class="" :href="links.cliSkillDoc" target="_blank" rel="noopener"
-                      >CLI Skill
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span></a
-                    ><a class="" :href="links.docsLlms" target="_blank" rel="noopener"
-                      >llms.txt
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span
-                    ></a>
-                  </div>
-                </aside>
               </div>
             </div>
             <div class="mega-panel" id="mega-business" aria-labelledby="trigger-business">
@@ -839,37 +773,112 @@ onBeforeUnmount(function () {
                     </div>
                   </div>
                 </div>
-                <aside class="mega-aside">
-                  <div class="mega-feature">
-                    <h3>让好作品，<br />持续成长。</h3>
-                    <p>从预约到上线，找到当前阶段的运营重点。</p>
-                    <a class="mega-feature-link" :href="links.docsLongTerm"
-                      >查看运营指南<svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                        <path
-                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                        /></svg
-                    ></a>
-                  </div>
-                  <div class="mega-extra">
-                    <a class="" :href="links.docsTaptapAd"
-                      >推广与获客
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span></a
-                    ><a class="" :href="links.docsMetrics"
-                      >商店数据指标
-                      <span class="mega-arrow-wrap"
-                        ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-                          <path
-                            d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                          /></svg></span
-                    ></a>
-                  </div>
-                </aside>
               </div>
             </div>
+          </div>
+          <div class="mega-share" id="megaShare">
+            <aside class="mega-aside" data-share="products">
+              <div class="mega-feature">
+                <h3>让你的游戏，<br />走向更多玩家。</h3>
+                <p>了解发布流程，选择适合游戏的服务。</p>
+                <a class="mega-feature-link" :href="links.docsCreateGame"
+                  >查看发布指南<svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                    /></svg
+                ></a>
+              </div>
+              <div class="mega-extra">
+                <a class="" :href="links.docsSdk"
+                  >游戏服务总览
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span></a
+                ><a class="" :href="links.docsAccount"
+                  >开发者账号与团队
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span
+                ></a>
+              </div>
+            </aside>
+            <aside class="mega-aside" data-share="developers">
+              <div class="mega-feature">
+                <h3>与 AI Agent，<br />一起开发。</h3>
+                <p>复制 Prompt，把项目和任务交给你常用的 AI Agent。</p>
+                <button data-action="preview-idea">
+                  复制 Prompt<svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <div class="mega-extra">
+                <a class="" :href="links.cli"
+                  >Agent 工具总览
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span></a
+                ><a class="" :href="links.docsSdkUpgrade"
+                  >TapSDK 版本升级
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span></a
+                ><a class="" :href="links.cliSkillDoc" target="_blank" rel="noopener"
+                  >CLI Skill
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span></a
+                ><a class="" :href="links.docsLlms" target="_blank" rel="noopener"
+                  >llms.txt
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span
+                ></a>
+              </div>
+            </aside>
+            <aside class="mega-aside" data-share="business">
+              <div class="mega-feature">
+                <h3>让好作品，<br />持续成长。</h3>
+                <p>从预约到上线，找到当前阶段的运营重点。</p>
+                <a class="mega-feature-link" :href="links.docsLongTerm"
+                  >查看运营指南<svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                    /></svg
+                ></a>
+              </div>
+              <div class="mega-extra">
+                <a class="" :href="links.docsTaptapAd"
+                  >推广与获客
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span></a
+                ><a class="" :href="links.docsMetrics"
+                  >商店数据指标
+                  <span class="mega-arrow-wrap"
+                    ><svg class="mega-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                      /></svg></span
+                ></a>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
@@ -1908,7 +1917,20 @@ onBeforeUnmount(function () {
                 ><strong>TapTap 登录</strong></span
               >
               <p>一键授权，轻松开玩。成熟的账号服务，让你省心接入，让玩家便捷登录。</p>
-              <span class="feat__more">查看文档 ↗</span>
+              <span class="feat__more"
+                >查看文档
+                <svg
+                  class="feat__arrow"
+                  viewBox="0 0 256 256"
+                  width="14"
+                  height="14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                  /></svg
+              ></span>
             </a>
             <a class="feat" :href="links.docsCloudSave">
               <span class="feat__head"
@@ -1919,7 +1941,20 @@ onBeforeUnmount(function () {
                 ><strong>云存档</strong></span
               >
               <p>换台设备，精彩继续。云端保存游戏进度，让每一段冒险都能接续。</p>
-              <span class="feat__more">查看文档 ↗</span>
+              <span class="feat__more"
+                >查看文档
+                <svg
+                  class="feat__arrow"
+                  viewBox="0 0 256 256"
+                  width="14"
+                  height="14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                  /></svg
+              ></span>
             </a>
             <a class="feat" :href="links.docsAchievement">
               <span class="feat__head"
@@ -1930,7 +1965,20 @@ onBeforeUnmount(function () {
                 ><strong>成就系统</strong></span
               >
               <p>点燃玩家的挑战欲。用成就记录突破，激发探索与挑战的动力，让游戏更耐玩。</p>
-              <span class="feat__more">查看文档 ↗</span>
+              <span class="feat__more"
+                >查看文档
+                <svg
+                  class="feat__arrow"
+                  viewBox="0 0 256 256"
+                  width="14"
+                  height="14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                  /></svg
+              ></span>
             </a>
             <a class="feat" :href="links.docsBattle">
               <span class="feat__head"
@@ -1941,7 +1989,20 @@ onBeforeUnmount(function () {
                 ><strong>多人联机</strong></span
               >
               <p>让好玩，变成一起玩。接入多人联机，释放合作与对战的乐趣。</p>
-              <span class="feat__more">查看文档 ↗</span>
+              <span class="feat__more"
+                >查看文档
+                <svg
+                  class="feat__arrow"
+                  viewBox="0 0 256 256"
+                  width="14"
+                  height="14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                  /></svg
+              ></span>
             </a>
             <a class="feat" :href="links.docsTapdb">
               <span class="feat__head"
@@ -1952,7 +2013,20 @@ onBeforeUnmount(function () {
                 ><strong>TapDB 数据分析</strong></span
               >
               <p>看懂玩家，找准增长方向。洞察行为与留存，让每一次优化都有据可依。</p>
-              <span class="feat__more">查看文档 ↗</span>
+              <span class="feat__more"
+                >查看文档
+                <svg
+                  class="feat__arrow"
+                  viewBox="0 0 256 256"
+                  width="14"
+                  height="14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                  /></svg
+              ></span>
             </a>
             <a class="feat" :href="links.docsEmbeddedMoments">
               <span class="feat__head"
@@ -1963,7 +2037,20 @@ onBeforeUnmount(function () {
                 ><strong>社区与分享</strong></span
               >
               <p>让玩家成为游戏的传播者。连接 TapTap 社区，用精彩分享和真实讨论，为游戏积累口碑。</p>
-              <span class="feat__more">查看文档 ↗</span>
+              <span class="feat__more"
+                >查看文档
+                <svg
+                  class="feat__arrow"
+                  viewBox="0 0 256 256"
+                  width="14"
+                  height="14"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                  /></svg
+              ></span>
             </a>
           </div>
           <div class="feats__actions">
@@ -1977,7 +2064,7 @@ onBeforeUnmount(function () {
           <div class="wrap">
             <header class="mod-head">
               <p class="mod-kicker">MAKE IT SUSTAINABLE</p>
-              <h2 class="mod-title">好游戏，也值得一份<span>回报。</span></h2>
+              <h2 class="mod-title">好游戏，<br />也值得一份<span>回报。</span></h2>
               <p class="mod-lead">广告、内购与买断，按游戏形态选择适合的变现方式。</p>
             </header>
             <div class="money-grid">
@@ -2002,37 +2089,41 @@ onBeforeUnmount(function () {
                     />
                   </svg>
                 </div>
-                <h3>广告变现</h3>
-                <p>在合适的场景接入广告，<br />兼顾体验与收益。</p>
-                <div class="money-links">
-                  <span class="money-scope">按作品形态接入</span
-                  ><a :href="links.miniAd"
-                    >Maker / H5 广告指南
-                    <svg
-                      class="pico"
-                      viewBox="0 0 256 256"
-                      width="14"
-                      height="14"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                      /></svg></a
-                  ><a :href="links.dirichletDocs"
-                    >APK / 小游戏广告联盟
-                    <svg
-                      class="pico"
-                      viewBox="0 0 256 256"
-                      width="14"
-                      height="14"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                      /></svg
-                  ></a>
+                <div class="money-body">
+                  <div class="money-copy">
+                    <h3>广告变现</h3>
+                    <p>在合适的场景接入广告，<br />兼顾体验与收益。</p>
+                    <span class="money-scope">按作品形态接入</span>
+                  </div>
+                  <div class="money-links">
+                    <a :href="links.miniAd"
+                      >Maker / H5 广告指南
+                      <svg
+                        class="pico"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                        /></svg></a
+                    ><a :href="links.dirichletDocs"
+                      >APK / 小游戏广告联盟
+                      <svg
+                        class="pico"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                        /></svg
+                    ></a>
+                  </div>
                 </div>
               </article>
               <article>
@@ -2051,24 +2142,28 @@ onBeforeUnmount(function () {
                     />
                   </svg>
                 </div>
-                <h3>游戏内购</h3>
-                <p>销售游戏道具与商品，<br />管理支付、订单和结算。</p>
-                <div class="money-links">
-                  <span class="money-scope">Android · TapTap IAP</span
-                  ><a :href="links.docsIap"
-                    >查看内购服务
-                    <svg
-                      class="pico"
-                      viewBox="0 0 256 256"
-                      width="14"
-                      height="14"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                      /></svg
-                  ></a>
+                <div class="money-body">
+                  <div class="money-copy">
+                    <h3>游戏内购</h3>
+                    <p>销售游戏道具与商品，<br />管理支付、订单和结算。</p>
+                    <span class="money-scope">Android · TapTap IAP</span>
+                  </div>
+                  <div class="money-links">
+                    <a :href="links.docsIap"
+                      >查看内购服务
+                      <svg
+                        class="pico"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                        /></svg
+                    ></a>
+                  </div>
                 </div>
               </article>
               <article>
@@ -2087,37 +2182,41 @@ onBeforeUnmount(function () {
                     />
                   </svg>
                 </div>
-                <h3>买断与 DLC</h3>
-                <p>付费购买或试玩后解锁，<br />也可以提供新的章节与内容。</p>
-                <div class="money-links">
-                  <span class="money-scope">Android · PC</span
-                  ><a :href="links.docsBuyout"
-                    >买断发行
-                    <svg
-                      class="pico"
-                      viewBox="0 0 256 256"
-                      width="14"
-                      height="14"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                      /></svg></a
-                  ><a :href="links.docsDlc"
-                    >DLC 商品指南
-                    <svg
-                      class="pico"
-                      viewBox="0 0 256 256"
-                      width="14"
-                      height="14"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
-                      /></svg
-                  ></a>
+                <div class="money-body">
+                  <div class="money-copy">
+                    <h3>买断与 DLC</h3>
+                    <p>付费购买或试玩后解锁，<br />也可以提供新的章节与内容。</p>
+                    <span class="money-scope">Android · PC</span>
+                  </div>
+                  <div class="money-links">
+                    <a :href="links.docsBuyout"
+                      >买断发行
+                      <svg
+                        class="pico"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                        /></svg></a
+                    ><a :href="links.docsDlc"
+                      >DLC 商品指南
+                      <svg
+                        class="pico"
+                        viewBox="0 0 256 256"
+                        width="14"
+                        height="14"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"
+                        /></svg
+                    ></a>
+                  </div>
                 </div>
               </article>
             </div>

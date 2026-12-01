@@ -175,10 +175,25 @@ window.startDeveloperHome = function () {
       track.style.transition = '';
     }
     markTrigger(id);
+    showShare(id);
+  }
+  function showShare(id) {
+    var share = document.getElementById('megaShare');
+    var items;
+    var i;
+    var on;
+    if (!share) return;
+    items = share.getElementsByClassName('mega-aside');
+    for (i = 0; i < items.length; i++) {
+      on = items[i].getAttribute('data-share') === id;
+      if (on) addNavClass(items[i], 'is-on');
+      else removeNavClass(items[i], 'is-on');
+    }
   }
   function closeShell() {
     shell.className = 'mega-shell';
     markTrigger('');
+    showShare('');
   }
   function scheduleClose() {
     if (closeTimer) window.clearTimeout(closeTimer);
@@ -188,12 +203,390 @@ window.startDeveloperHome = function () {
     if (closeTimer) window.clearTimeout(closeTimer);
     closeTimer = null;
   }
+
+  var menuCloseTimer = 0;
+  var mobileNav = null;
+  function trimNavText(value) {
+    return String(value || '').replace(/^\s+|\s+$/g, '');
+  }
+  function chevronNav(dir) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('class', 'mnav__chev');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', dir === 'left' ? 'M10.5 3.5 6 8l4.5 4.5' : 'M5.5 3.5 10 8l-4.5 4.5');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
+  function navLinkByLabel(label) {
+    var nodes = document.getElementsByClassName('mega-link');
+    var i;
+    var strong;
+    for (i = 0; i < nodes.length; i++) {
+      strong = nodes[i].getElementsByTagName('strong')[0];
+      if (strong && trimNavText(strong.textContent) === label) return nodes[i];
+    }
+    return null;
+  }
+  function appendMobileLink(parent, anchor, seen) {
+    var href = anchor.getAttribute('href');
+    var strong = anchor.getElementsByTagName('strong')[0];
+    var small = anchor.getElementsByTagName('small')[0];
+    var title = strong ? trimNavText(strong.textContent) : trimNavText(anchor.textContent);
+    if (!href || !title || seen[title]) return false;
+    seen[title] = 1;
+    var link = document.createElement('a');
+    link.className = 'mnav__link';
+    link.href = href;
+    if (anchor.getAttribute('target')) {
+      link.target = anchor.getAttribute('target');
+      link.rel = anchor.getAttribute('rel') || 'noopener noreferrer';
+    }
+    var icon = anchor.getElementsByClassName('icon-regular')[0];
+    var ico;
+    var copy;
+    var titleEl;
+    var desc;
+    if (icon) {
+      ico = document.createElement('span');
+      ico.className = 'mnav__link-ico';
+      ico.setAttribute('aria-hidden', 'true');
+      ico.appendChild(icon.cloneNode(true));
+      link.appendChild(ico);
+    }
+    copy = document.createElement('span');
+    copy.className = 'mnav__link-copy';
+    titleEl = document.createElement('strong');
+    titleEl.appendChild(document.createTextNode(title));
+    copy.appendChild(titleEl);
+    if (small && trimNavText(small.textContent)) {
+      desc = document.createElement('small');
+      desc.appendChild(document.createTextNode(trimNavText(small.textContent)));
+      copy.appendChild(desc);
+    }
+    link.appendChild(copy);
+    parent.appendChild(link);
+    return true;
+  }
+  function fillMobileSection(view, id) {
+    var src = document.getElementById('mega-' + id);
+    var host = view.getElementsByClassName('mnav__groups')[0];
+    var seen = {};
+    var i;
+    var j;
+    if (!src || !host || view.getAttribute('data-ready') === '1') return;
+    view.setAttribute('data-ready', '1');
+    var overview = src.getElementsByClassName('mega-overview')[0];
+    if (overview) {
+      var lead = document.createElement('div');
+      lead.className = 'mnav__group';
+      if (appendMobileLink(lead, overview, seen)) host.appendChild(lead);
+    }
+    var cols = src.getElementsByClassName('mega-column');
+    for (i = 0; i < cols.length; i++) {
+      var group = document.createElement('div');
+      group.className = 'mnav__group';
+      var heading = cols[i].getElementsByTagName('h3')[0];
+      if (heading) {
+        var h3 = document.createElement('h3');
+        h3.appendChild(document.createTextNode(trimNavText(heading.textContent)));
+        group.appendChild(h3);
+      }
+      var links = cols[i].getElementsByClassName('mega-link');
+      var count = 0;
+      for (j = 0; j < links.length; j++) {
+        if (appendMobileLink(group, links[j], seen)) count += 1;
+      }
+      if (count) host.appendChild(group);
+    }
+    var aside = src.getElementsByClassName('mega-aside')[0];
+    if (!aside) {
+      var share = document.getElementById('megaShare');
+      var items;
+      if (share) {
+        items = share.getElementsByClassName('mega-aside');
+        for (j = 0; j < items.length; j++) {
+          if (items[j].getAttribute('data-share') === id) aside = items[j];
+        }
+      }
+    }
+    if (!aside) return;
+    var extra = document.createElement('div');
+    extra.className = 'mnav__group';
+    var anchors = aside.getElementsByTagName('a');
+    var added = 0;
+    for (j = 0; j < anchors.length; j++) {
+      if (appendMobileLink(extra, anchors[j], seen)) added += 1;
+    }
+    if (added) host.appendChild(extra);
+  }
+  function makeMobileCard(anchor, label, desc, iconAnchor) {
+    var card = document.createElement('a');
+    card.className = 'mnav__card';
+    card.href = anchor.getAttribute('href');
+    var ico = document.createElement('span');
+    ico.className = 'mnav__ico';
+    ico.setAttribute('aria-hidden', 'true');
+    var source = iconAnchor || anchor;
+    var icon = source ? source.getElementsByClassName('icon-regular')[0] : null;
+    if (icon) ico.appendChild(icon.cloneNode(true));
+    card.appendChild(ico);
+    var strong = document.createElement('strong');
+    strong.appendChild(document.createTextNode(label));
+    card.appendChild(strong);
+    if (desc) {
+      var small = document.createElement('small');
+      small.appendChild(document.createTextNode(desc));
+      card.appendChild(small);
+    }
+    return card;
+  }
+  function ensureMobileNav() {
+    var mastEl;
+    var stage;
+    var root;
+    var board;
+    var rows;
+    var foot;
+    var cta;
+    var consoleBtn;
+    var docs;
+    var overviewIcon;
+    var featured;
+    var sections;
+    var i;
+    var source;
+    var small;
+    var trigger;
+    var row;
+    var label;
+    var view;
+    var back;
+    var title;
+    var groups;
+    if (mobileNav) return mobileNav;
+    mastEl = document.getElementById('mast');
+    mobileNav = document.createElement('div');
+    mobileNav.className = 'mnav';
+    mobileNav.id = 'mnav';
+    mobileNav.setAttribute('role', 'dialog');
+    mobileNav.setAttribute('aria-modal', 'true');
+    mobileNav.setAttribute('aria-label', '菜单');
+    mobileNav.setAttribute('aria-hidden', 'true');
+    stage = document.createElement('div');
+    stage.className = 'mnav__stage';
+    root = document.createElement('div');
+    root.className = 'mnav__view';
+    root.setAttribute('data-view', 'root');
+    board = document.createElement('div');
+    board.className = 'mnav__board';
+    featured = ['手机游戏', 'TapTap 登录', '广告变现', '游戏内购', '预约与预热'];
+    for (i = 0; i < featured.length; i++) {
+      source = navLinkByLabel(featured[i]);
+      if (!source) continue;
+      small = source.getElementsByTagName('small')[0];
+      board.appendChild(makeMobileCard(source, featured[i], small ? trimNavText(small.textContent) : '', source));
+    }
+    docs = mastEl.getElementsByClassName('docs-direct')[0];
+    overviewIcon = document.getElementsByClassName('mega-overview')[0];
+    if (docs) board.appendChild(makeMobileCard(docs, '文档中心', '', overviewIcon));
+    rows = document.createElement('div');
+    rows.className = 'mnav__rows';
+    sections = [
+      ['products', 'trigger-products'],
+      ['developers', 'trigger-developers'],
+      ['business', 'trigger-business'],
+    ];
+    stage.appendChild(root);
+    for (i = 0; i < sections.length; i++) {
+      trigger = document.getElementById(sections[i][1]);
+      row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'mnav__row';
+      row.setAttribute('data-view', sections[i][0]);
+      label = document.createElement('span');
+      label.appendChild(document.createTextNode(trigger ? trimNavText(trigger.textContent) : ''));
+      row.appendChild(label);
+      row.appendChild(chevronNav('right'));
+      row.onclick = function () {
+        showMobileView(this.getAttribute('data-view'), false, false);
+      };
+      rows.appendChild(row);
+      view = document.createElement('div');
+      view.className = 'mnav__view';
+      view.setAttribute('data-view', sections[i][0]);
+      view.setAttribute('data-title', trigger ? trimNavText(trigger.textContent) : '');
+      groups = document.createElement('div');
+      groups.className = 'mnav__groups';
+      view.appendChild(groups);
+      stage.appendChild(view);
+    }
+    root.appendChild(board);
+    root.appendChild(rows);
+    foot = document.createElement('div');
+    foot.className = 'mnav__foot';
+    cta = document.createElement('a');
+    cta.className = 'btn btn--navy';
+    consoleBtn = mastEl.getElementsByClassName('btn')[0];
+    cta.href = consoleBtn ? consoleBtn.getAttribute('href') : '#';
+    cta.appendChild(document.createTextNode('进入控制台'));
+    foot.appendChild(cta);
+    var sub = document.createElement('div');
+    var subBack = document.createElement('button');
+    var subTitle = document.createElement('div');
+    sub.className = 'mnav__subhead';
+    sub.id = 'mnavSubhead';
+    sub.setAttribute('aria-hidden', 'true');
+    subBack.type = 'button';
+    subBack.className = 'mnav__subback';
+    subBack.setAttribute('aria-label', '返回');
+    subBack.appendChild(chevronNav('left'));
+    subBack.onclick = function () {
+      showMobileView('root', true, false);
+    };
+    subTitle.className = 'mnav__subtitle';
+    subTitle.id = 'mnavSubTitle';
+    sub.appendChild(subBack);
+    sub.appendChild(subTitle);
+    mobileNav.appendChild(stage);
+    mobileNav.appendChild(foot);
+    document.body.appendChild(sub);
+    document.body.appendChild(mobileNav);
+    mobileNav.addEventListener('click', function (event) {
+      var node = event.target;
+      while (node && node !== mobileNav && node.tagName !== 'A') node = node.parentNode;
+      if (!node || node === mobileNav || node.tagName !== 'A') return;
+      closeMobileNav(true);
+    });
+    return mobileNav;
+  }
+  function showMobileView(name, back, rise) {
+    var navEl = ensureMobileNav();
+    var views = navEl.getElementsByClassName('mnav__view');
+    var stage = navEl.getElementsByClassName('mnav__stage')[0];
+    var mastEl = document.getElementById('mast');
+    var sub = document.getElementById('mnavSubhead');
+    var subTitle = document.getElementById('mnavSubTitle');
+    var active = null;
+    var i;
+    if (rise) navEl.classList.add('is-rise');
+    else navEl.classList.remove('is-rise');
+    for (i = 0; i < views.length; i++) {
+      views[i].classList.remove('is-active');
+      views[i].classList.remove('is-back');
+      if (views[i].getAttribute('data-view') !== name) continue;
+      if (name !== 'root') fillMobileSection(views[i], name);
+      views[i].classList.add('is-active');
+      if (back) views[i].classList.add('is-back');
+      active = views[i];
+    }
+    if (stage) stage.scrollTop = 0;
+    if (name === 'root') {
+      removeNavClass(mastEl, 'is-sub');
+      if (sub) {
+        sub.classList.remove('is-on');
+        sub.setAttribute('aria-hidden', 'true');
+      }
+    } else {
+      addNavClass(mastEl, 'is-sub');
+      if (sub) {
+        sub.classList.add('is-on');
+        sub.setAttribute('aria-hidden', 'false');
+        sub.style.height = mastEl ? mastEl.offsetHeight + 'px' : '56px';
+      }
+      if (subTitle && active) subTitle.textContent = active.getAttribute('data-title') || '';
+    }
+  }
+  function placeMobileNav() {
+    var mastEl = document.getElementById('mast');
+    if (!mobileNav || !mastEl) return;
+    mobileNav.style.top = mastEl.offsetHeight + 'px';
+    var sub = document.getElementById('mnavSubhead');
+    if (sub) sub.style.height = mastEl.offsetHeight + 'px';
+  }
+  function syncMobileTheme() {
+    if (!mobileNav) return;
+    mobileNav.classList.remove('is-dark');
+  }
+  function finishMobileClose() {
+    var mastEl = document.getElementById('mast');
+    var home = document.querySelector('.home');
+    menuCloseTimer = 0;
+    if (mobileNav) {
+      mobileNav.classList.remove('is-shown');
+      mobileNav.classList.remove('is-shut');
+      mobileNav.classList.remove('is-rise');
+      mobileNav.setAttribute('aria-hidden', 'true');
+    }
+    removeNavClass(mastEl, 'is-menu');
+    removeNavClass(mastEl, 'is-closing');
+    if (mobileNav) showMobileView('root', false, false);
+    burger.setAttribute('aria-expanded', 'false');
+    burger.setAttribute('aria-label', '打开菜单');
+    if (home) home.style.overflow = '';
+  }
+  function closeMobileNav(instant) {
+    var mastEl = document.getElementById('mast');
+    var reduce = false;
+    if (!mastEl || mastEl.className.indexOf('is-menu') === -1) return;
+    if (window.matchMedia) reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (instant || reduce) {
+      if (menuCloseTimer) window.clearTimeout(menuCloseTimer);
+      finishMobileClose();
+      return;
+    }
+    if (mobileNav) mobileNav.classList.add('is-shut');
+    addNavClass(mastEl, 'is-closing');
+    if (menuCloseTimer) window.clearTimeout(menuCloseTimer);
+    menuCloseTimer = window.setTimeout(finishMobileClose, 460);
+  }
+  function openMobileNav() {
+    var mastEl = document.getElementById('mast');
+    var home = document.querySelector('.home');
+    if (menuCloseTimer) {
+      window.clearTimeout(menuCloseTimer);
+      menuCloseTimer = 0;
+    }
+    syncMast();
+    closeShell();
+    ensureMobileNav();
+    showMobileView('root', false, true);
+    syncMobileTheme();
+    addNavClass(mastEl, 'is-menu');
+    removeNavClass(mastEl, 'is-closing');
+    placeMobileNav();
+    mobileNav.classList.remove('is-shut');
+    mobileNav.setAttribute('aria-hidden', 'false');
+    burger.setAttribute('aria-expanded', 'true');
+    burger.setAttribute('aria-label', '关闭菜单');
+    if (home) home.style.overflow = 'hidden';
+    mobileNav.offsetHeight;
+    mobileNav.classList.add('is-shown');
+  }
   burger.onclick = function () {
-    var open = nav.className.indexOf('is-open') !== -1;
-    nav.className = open ? 'nav' : 'nav is-open';
-    burger.setAttribute('aria-expanded', open ? 'false' : 'true');
-    if (open) closeShell();
+    var mastEl = document.getElementById('mast');
+    if (window.innerWidth > 768) return;
+    if (mastEl && mastEl.className.indexOf('is-menu') !== -1) closeMobileNav(false);
+    else openMobileNav();
   };
+  document.addEventListener('keydown', function (event) {
+    var key = event.keyCode || event.which;
+    if (key !== 27) return;
+    closeMobileNav(false);
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 768) closeMobileNav(true);
+    else {
+      closeShell();
+      placeMobileNav();
+    }
+  });
 
   var groups = nav.getElementsByClassName('nav-group');
   var gi;
@@ -202,17 +595,24 @@ window.startDeveloperHome = function () {
       var trigger = group.getElementsByClassName('nav-trigger')[0];
       if (!trigger || trigger.tagName !== 'BUTTON') return;
       trigger.onmouseenter = function () {
-        if (window.innerWidth <= 980) return;
+        if (window.innerWidth <= 768) return;
         cancelClose();
         showMega(trigger.getAttribute('data-mega'), false);
       };
       trigger.onmouseleave = function () {
-        if (window.innerWidth <= 980) return;
+        if (window.innerWidth <= 768) return;
         scheduleClose();
       };
       trigger.onclick = function () {
-        if (window.innerWidth > 980) return;
         var open = group.className.indexOf('is-open') !== -1 && shell.className.indexOf('is-on') !== -1;
+        if (window.innerWidth > 768) {
+          if (open) closeShell();
+          else {
+            cancelClose();
+            showMega(trigger.getAttribute('data-mega'), false);
+          }
+          return;
+        }
         var all = nav.getElementsByClassName('nav-group');
         var k;
         var b;
@@ -293,11 +693,11 @@ window.startDeveloperHome = function () {
     true,
   );
   shell.onmouseenter = function () {
-    if (window.innerWidth <= 980) return;
+    if (window.innerWidth <= 768) return;
     cancelClose();
   };
   shell.onmouseleave = function () {
-    if (window.innerWidth <= 980) return;
+    if (window.innerWidth <= 768) return;
     scheduleClose();
   };
   shell.onclick = function (event) {
@@ -2923,6 +3323,7 @@ window.startDeveloperHome = function () {
     var cursor;
     var endDot;
     var activeDot;
+    var curveOffset = 0;
     function svgEl(name, attrs) {
       var node = document.createElementNS(NS, name);
       var key;
@@ -3141,7 +3542,7 @@ window.startDeveloperHome = function () {
       var height = root.clientHeight;
       var tipWidth = tip.offsetWidth;
       var tipHeight = tip.offsetHeight;
-      var left = pt.x + 16;
+      var left = pt.x + curveOffset + 16;
       var top = pt.y - tipHeight / 2;
       if (left + tipWidth > width - 8) left = pt.x - 16 - tipWidth;
       if (left < 8) left = 8;
@@ -3164,7 +3565,9 @@ window.startDeveloperHome = function () {
       }
       var width = root.clientWidth;
       if (!width) return;
-      var sizeWidth = width;
+      var curveWidth = width < 560 ? 560 : width;
+      curveOffset = (width - curveWidth) / 2;
+      var sizeWidth = curveWidth;
       if (sizeWidth > 1280) sizeWidth = 1280;
       if (sizeWidth < 640) sizeWidth = 640;
       var scale = sizeWidth / 1440;
@@ -3187,29 +3590,45 @@ window.startDeveloperHome = function () {
       ];
       var peak = cubics[cubics.length - 1][5];
       var extra = (-peak / srcH) * plot;
-      var height = baseHeight + extra;
+      var dotOuter = 9;
+      var glowRoom = 16;
+      var topPad = 16 * scale;
+      var topRoom = dotOuter + glowRoom - topPad;
+      if (topRoom < 0) topRoom = 0;
+      var height = baseHeight + extra + topRoom;
       var drop = 50;
       if (width <= 980) drop += 80;
       else drop += 60;
       drop -= 40;
       root.style.height = height + 'px';
       root.style.top =
-        money.offsetTop + money.offsetHeight - baseHeight / 2 - 20 * scale - extra + 80 * scale - 80 + drop + 'px';
+        money.offsetTop +
+        money.offsetHeight -
+        baseHeight / 2 -
+        20 * scale -
+        extra +
+        80 * scale -
+        80 +
+        drop -
+        topRoom +
+        'px';
       if (!built) build(height);
       var guide = svg.querySelector('#gc-guide');
       if (guide) guide.setAttribute('y2', String(height));
       var lineGradEl = svg.querySelector('#gc-line');
-      if (lineGradEl) lineGradEl.setAttribute('x2', String(width));
+      if (lineGradEl) lineGradEl.setAttribute('x2', String(curveWidth));
       if (cursor) cursor.setAttribute('y2', String(height));
-      svg.setAttribute('width', String(width));
+      svg.setAttribute('width', String(curveWidth));
       svg.setAttribute('height', String(height));
-      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-      var drawWidth = width - 16 - 9;
+      svg.setAttribute('viewBox', '0 0 ' + curveWidth + ' ' + height);
+      svg.style.width = curveWidth + 'px';
+      svg.style.marginLeft = curveOffset + 'px';
+      var drawWidth = curveWidth - 8 - dotOuter - glowRoom;
       function mapX(x) {
         return (x / srcW) * drawWidth;
       }
       function mapY(y) {
-        return 16 * scale + extra + (y / srcH) * plot;
+        return topPad + topRoom + extra + (y / srcH) * plot;
       }
       function bez(a, b, c, d, t) {
         var u = 1 - t;
@@ -3262,7 +3681,7 @@ window.startDeveloperHome = function () {
         if (document.activeElement !== svg) hide();
         return;
       }
-      var hoverX = event.clientX - rect.left;
+      var hoverX = event.clientX - rect.left - curveOffset;
       var hoverIndex = 0;
       var hoverDist = Math.abs(points[0].x - hoverX);
       var hoverI;

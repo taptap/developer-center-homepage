@@ -43,7 +43,7 @@ colors:
 
 ## Layout
 
-内容宽度 --container: 1160px。断点只有 1100 和 720。滚动容器仍是 App.vue 的 .home。
+内容宽度 --container: 1160px。页面断点主要是 1100 和 720。窄屏顶栏在 768 改为通栏，不再收成胶囊。滚动容器仍是 App.vue 的 .home。
 
 ## Shapes
 
