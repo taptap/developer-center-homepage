@@ -1668,13 +1668,8 @@ window.startDeveloperHome = function () {
       var art = make('div', 'sc-art');
       var photo = make('img');
       photo.alt = item.title + '游戏展示图';
-      if (!showcaseFlows() || item.id === deck[0].id) {
-        bg.src = item.image;
-        photo.src = item.image;
-      } else {
-        bg.setAttribute('data-src', item.image);
-        photo.setAttribute('data-src', item.image);
-      }
+      bg.src = item.image;
+      photo.src = item.image;
       art.appendChild(photo);
       var copy = make('div', 'sc-copy');
       var meta = make('div', 'sc-meta');
@@ -2522,7 +2517,6 @@ window.startDeveloperHome = function () {
       flowLaidTight = !!stackHovering;
       front = nodes[frontIndex];
       incoming = nodes[incomingIndex];
-      loadDeferredCovers(incoming);
       fromRgb = cardLeft(front);
       toRgb = cardLeft(incoming);
       fadeMs = duration;
@@ -2626,7 +2620,6 @@ window.startDeveloperHome = function () {
         return;
       }
       setFlowClip(false);
-      loadDeferredCovers(stack);
       var i, rel, node;
       for (i = 0; i < nodes.length; i++) clearStageShadow(nodes[i]);
       for (i = 0; i < nodes.length; i++) {
@@ -2723,7 +2716,6 @@ window.startDeveloperHome = function () {
       flowLaidTight = !!stackHovering;
       front = nodes[frontIndex];
       incoming = nodes[incomingIndex];
-      loadDeferredCovers(incoming);
       toRgb = cardLeft(incoming);
       fadeMs = duration;
       busy = true;
@@ -2962,30 +2954,6 @@ window.startDeveloperHome = function () {
     fitStack();
     layout(false, -1);
     updateMeta();
-    function loadDeferredCovers(root) {
-      var images = root.getElementsByTagName('img');
-      var i;
-      var image;
-      var src;
-      for (i = 0; i < images.length; i++) {
-        image = images[i];
-        src = image.getAttribute('data-src');
-        if (!src || image.getAttribute('src')) continue;
-        image.src = src;
-        image.removeAttribute('data-src');
-      }
-    }
-    if (window.requestIdleCallback) {
-      window.requestIdleCallback(
-        function () {
-          loadDeferredCovers(stack);
-        },
-        { timeout: 400 },
-      );
-    } else
-      window.setTimeout(function () {
-        loadDeferredCovers(stack);
-      }, 1);
     var stackHovering = false;
     stack.addEventListener('mouseenter', function () {
       if (!showcaseFlows()) return;
