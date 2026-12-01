@@ -79,9 +79,7 @@ jobs:
       # The contract with tds-dc: it uploads the artifact to one fixed CDN prefix, so every
       # static reference in index.html must already point there. Without this the mismatch
       # only shows up when tds-dc fetches the release.
-      - name: Release-form build (prerender + CDN base contract)
+      - name: Release-form build and package
         env:
           PUBLIC_BASE: //assets.tapimg.com/developer-center-homepage/current/
-        run: |
-          pnpm run build:release
-          node scripts/audit-dist.mjs --require-prerender "--expect-base=$PUBLIC_BASE"
+        run: pnpm run build:bundle

@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:release": "vite build && node scripts/prerender.mjs",
+    "build:bundle": "pnpm run build:release && node scripts/audit-dist.mjs --require-prerender --expect-base=\"$PUBLIC_BASE\" && pnpm run package:release",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "format": "prettier --write .",
