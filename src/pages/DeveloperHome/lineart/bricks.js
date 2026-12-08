@@ -289,15 +289,15 @@ function mount(ref, value) {
   function isNight() {
     return !!(stage.closest && stage.closest('.hero--night'));
   }
-  var PLATE = [17, 34, 55, 1];
-  var EDGE = [68, 91, 102, 1];
-  var LO = [68, 91, 102, 0.4];
+  var PLATE = [27, 37, 63, 1];
+  var EDGE = [62, 94, 112, 1];
+  var LO = [62, 94, 112, 0.4];
   var G = [0, 217, 197, 1];
   var G30 = [0, 217, 197, 0.3];
   var G20 = [0, 217, 197, 0.2];
   var G50 = [0, 217, 197, 0.5];
   var CLEAR = [0, 217, 197, 0];
-  var EDGE0 = [68, 91, 102, 0];
+  var EDGE0 = [62, 94, 112, 0];
   function mixColor(a, b, t) {
     if (t < 0) t = 0;
     if (t > 1) t = 1;
@@ -350,7 +350,7 @@ function mount(ref, value) {
     var back = litLayer(el, 'back');
     var over = litLayer(el, 'over');
     if (alpha < 0) alpha = 0;
-    back.style.setProperty('fill', '#112237', 'important');
+    back.style.setProperty('fill', '#1b253f', 'important');
     back.style.setProperty('fill-opacity', '1', 'important');
     over.style.setProperty('fill', '#00d9c5', 'important');
     over.style.setProperty('fill-opacity', String(Math.round(alpha * 1000) / 1000), 'important');

@@ -2061,6 +2061,7 @@ onBeforeUnmount(function () {
       </section>
 
       <div class="mod-plate">
+        <div v-if="nightLayout" class="night-dots" aria-hidden="true"></div>
         <section class="mod-money" id="system">
           <div class="wrap">
             <header class="mod-head">
@@ -2496,6 +2497,7 @@ onBeforeUnmount(function () {
         </div>
       </section>
       <div class="finale">
+        <canvas class="finale-waves" aria-hidden="true"></canvas>
         <section class="end">
           <div class="wrap">
             <p class="end-kicker">YOUR NEXT GAME STARTS HERE</p>

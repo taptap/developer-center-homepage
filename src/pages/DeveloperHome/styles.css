@@ -1,3 +1,4 @@
+@import './styles/tokens.css';
 * {
   box-sizing: border-box;
 }
@@ -3525,9 +3526,9 @@ button.hero-btn svg {
   width: 272px;
   margin: 0;
   padding: 24px;
-  background-color: #13273a;
-  background-image: -webkit-linear-gradient(top, #13273a, #1e3d4c);
-  background-image: linear-gradient(to bottom, #13273a, #1e3d4c);
+  background-color: #1b203b;
+  background-image: -webkit-linear-gradient(top, #1b203b, #1f485b);
+  background-image: linear-gradient(to bottom, #1b203b, #1f485b);
   border: 0;
   border-radius: 0;
   box-sizing: border-box;
@@ -3571,9 +3572,13 @@ button.hero-btn svg {
 .mega-feature button {
   display: -webkit-inline-flex;
   display: inline-flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
   -webkit-align-items: center;
   align-items: center;
   height: 40px;
+  min-width: 156px;
   margin-top: 16px;
   padding: 0 20px;
   border: 0;
@@ -6015,10 +6020,24 @@ button.hero-btn svg {
 }
 
 .finale {
-  background-color: #0e1931;
-  background-image: -webkit-radial-gradient(50% 24%, ellipse, rgba(37, 134, 114, 0.34), transparent 58%);
-  background-image: radial-gradient(ellipse at 50% 24%, rgba(37, 134, 114, 0.34), transparent 58%);
+  position: relative;
+  overflow: hidden;
+  background-color: var(--night);
+  background-image: -webkit-radial-gradient(50% 24%, ellipse, rgba(13, 168, 171, 0.3), transparent 58%);
+  background-image: radial-gradient(ellipse at 50% 24%, rgba(13, 168, 171, 0.3), transparent 58%);
   color: #c9d7d3;
+}
+.finale-waves {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 0;
+  pointer-events: none;
+}
+.finale .end,
+.finale .foot {
+  position: relative;
+  z-index: 1;
 }
 .finale .end {
   padding: 140px 0 120px;
@@ -6853,7 +6872,7 @@ button.hero-btn svg {
 }
 
 @media (max-width: 1100px) {
-  .hero--studio .hero-art,
+  .hero--studio:not(.hero--night) .hero-art,
   .hero--studio .hero-wires {
     display: none;
   }
@@ -6910,7 +6929,14 @@ button.hero-btn svg {
   .hero--board .studio-times {
     -webkit-align-self: flex-start;
     align-self: flex-start;
-    margin: 23px 36px 0;
+    margin: 23px 44px 0;
+  }
+  .hero--night .hero-art,
+  .hero--night .studio-wires:not(.studio-wires--extend) [data-studio-wire="left"],
+  .hero--night .studio-wires:not(.studio-wires--extend) [data-studio-wire="right"],
+  .hero--night .studio-wires:not(.studio-wires--extend) [data-studio-beam="left"],
+  .hero--night .studio-wires:not(.studio-wires--extend) [data-studio-beam="right"] {
+    display: none;
   }
 }
 
@@ -7291,7 +7317,7 @@ button.hero-btn svg {
 
 /* 布局 1 暗夜首屏。停在顶部时顶栏是深色；悬浮胶囊在深色板块用暗夜，其余板块用浅色。 */
 .hero--night {
-  background-color: #0e1931;
+  background-color: var(--night);
   background-image: none;
 }
 .dc--night .mast {
@@ -7514,8 +7540,8 @@ button.hero-btn svg {
     ),
     -webkit-radial-gradient(15% 47%, circle, #fff 0, rgba(255, 255, 255, 0.58) 150px, transparent 300px),
     -webkit-radial-gradient(82% 47%, circle, #fff 0, rgba(255, 255, 255, 0.58) 150px, transparent 300px),
-    -webkit-radial-gradient(-4% 58%, circle, #fff 0, rgba(255, 255, 255, 0.58) 130px, transparent 260px),
-    -webkit-radial-gradient(104% 58%, circle, #fff 0, rgba(255, 255, 255, 0.58) 130px, transparent 260px),
+    -webkit-radial-gradient(-4% var(--side-dot-y, 58%), circle, #fff 0, rgba(255, 255, 255, 0.58) 130px, transparent 260px),
+    -webkit-radial-gradient(104% var(--side-dot-y, 58%), circle, #fff 0, rgba(255, 255, 255, 0.58) 130px, transparent 260px),
     -webkit-radial-gradient(36% -4%, circle, #fff 0, rgba(255, 255, 255, 0.58) 145px, transparent 290px),
     -webkit-radial-gradient(96% 2%, circle, #fff 0, rgba(255, 255, 255, 0.58) 150px, transparent 300px);
   -webkit-mask-repeat: no-repeat;
@@ -7529,8 +7555,8 @@ button.hero-btn svg {
     ),
     radial-gradient(circle 300px at 15% 47%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
     radial-gradient(circle 300px at 82% 47%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
-    radial-gradient(circle 260px at -4% 58%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
-    radial-gradient(circle 260px at 104% 58%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 260px at -4% var(--side-dot-y, 58%), #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 260px at 104% var(--side-dot-y, 58%), #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
     radial-gradient(circle 290px at 36% -4%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
     radial-gradient(circle 300px at 96% 2%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%);
   mask-repeat: no-repeat;
@@ -7543,16 +7569,104 @@ button.hero-btn svg {
     -webkit-mask-image 100ms ease-out,
     mask-image 100ms ease-out;
 }
+
+.night-dots {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: -webkit-radial-gradient(
+    1.6px 1.6px,
+    circle,
+    rgba(121, 255, 239, 0.55) 0,
+    rgba(121, 255, 239, 0.55) 1.4px,
+    transparent 1.6px
+  );
+  background-image: radial-gradient(
+    circle 1.6px at 1.6px 1.6px,
+    rgba(121, 255, 239, 0.55) 0,
+    rgba(121, 255, 239, 0.55) 1.4px,
+    transparent 1.6px
+  );
+  background-position: 0 0;
+  background-size: 28px 28px;
+  opacity: 0.55;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over;
+  mask-repeat: no-repeat;
+  mask-composite: add;
+}
+.dc--night .mod-money > .wrap,
+.dc--night .mod-growth > .wrap {
+  position: relative;
+  z-index: 1;
+}
+.mod-plate > .night-dots {
+  -webkit-mask-image:
+    -webkit-radial-gradient(40% -webkit-calc(14% - 40px), circle, #fff 0, rgba(255, 255, 255, 0.58) 120px, transparent 240px),
+    -webkit-radial-gradient(100% 0%, circle, #fff 0, rgba(255, 255, 255, 0.58) 210px, transparent 420px),
+    -webkit-radial-gradient(-webkit-calc(76% - 160px) -webkit-calc(44% + 160px), circle, #fff 0, rgba(255, 255, 255, 0.58) 135px, transparent 270px),
+    -webkit-radial-gradient(-webkit-calc(22% - 180px) -webkit-calc(58% + 200px), circle, #fff 0, rgba(255, 255, 255, 0.58) 150px, transparent 300px),
+    -webkit-radial-gradient(100% 100%, circle, #fff 0, rgba(255, 255, 255, 0.58) 210px, transparent 420px);
+  mask-image:
+    radial-gradient(circle 240px at 40% calc(14% - 40px), #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 420px at 100% 0%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 270px at calc(76% - 160px) calc(44% + 160px), #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 300px at calc(22% - 180px) calc(58% + 200px), #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+    radial-gradient(circle 420px at 100% 100%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%);
+}
+@media (max-width: 480px) {
+  .hero__dot-field,
+  .night-dots {
+    background-size: 22.4px 22.4px;
+  }
+  .hero__dot-field {
+    -webkit-mask-image:
+      -webkit-radial-gradient(
+        var(--mouse-x, -999px) var(--mouse-y, -999px),
+        circle,
+        #fff 0,
+        rgba(255, 255, 255, 0.58) 86.4px,
+        transparent 172.8px
+      ),
+      -webkit-radial-gradient(36% -4%, circle, #fff 0, rgba(255, 255, 255, 0.58) 116px, transparent 232px),
+      -webkit-radial-gradient(96% 2%, circle, #fff 0, rgba(255, 255, 255, 0.58) 120px, transparent 240px);
+    mask-image:
+      radial-gradient(
+        circle 172.8px at var(--mouse-x, -999px) var(--mouse-y, -999px),
+        #fff 0,
+        rgba(255, 255, 255, 0.58) 50%,
+        transparent 100%
+      ),
+      radial-gradient(circle 232px at 36% -4%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+      radial-gradient(circle 240px at 96% 2%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%);
+  }
+  .mod-plate > .night-dots {
+    -webkit-mask-image:
+      -webkit-radial-gradient(100% 0%, circle, #fff 0, rgba(255, 255, 255, 0.58) 168px, transparent 336px),
+      -webkit-radial-gradient(-webkit-calc(76% - 160px) -webkit-calc(44% + 160px), circle, #fff 0, rgba(255, 255, 255, 0.58) 108px, transparent 216px),
+      -webkit-radial-gradient(-webkit-calc(22% - 180px) -webkit-calc(58% + 200px), circle, #fff 0, rgba(255, 255, 255, 0.58) 120px, transparent 240px),
+      -webkit-radial-gradient(100% 100%, circle, #fff 0, rgba(255, 255, 255, 0.58) 168px, transparent 336px);
+    mask-image:
+      radial-gradient(circle 336px at 100% 0%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+      radial-gradient(circle 216px at calc(76% - 160px) calc(44% + 160px), #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+      radial-gradient(circle 240px at calc(22% - 180px) calc(58% + 200px), #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%),
+      radial-gradient(circle 336px at 100% 100%, #fff 0, rgba(255, 255, 255, 0.58) 50%, transparent 100%);
+  }
+}
 .hero-glow {
   position: absolute;
   z-index: 0;
   left: 50%;
-  width: 1622px;
-  height: 967px;
-  margin-left: -811px;
+  width: 1298px;
+  height: 774px;
+  margin-left: -649px;
   pointer-events: none;
-  background-image: -webkit-radial-gradient(center, ellipse, rgba(37, 134, 114, 0.3), transparent 58%);
-  background-image: radial-gradient(ellipse at center, rgba(37, 134, 114, 0.3), transparent 58%);
+  background-image: -webkit-radial-gradient(center, ellipse, rgba(13, 168, 171, 0.3), transparent 58%);
+  background-image: radial-gradient(ellipse at center, rgba(13, 168, 171, 0.3), transparent 58%);
 }
 .hero--night h1 {
   color: #f7fbfa;
@@ -7580,16 +7694,16 @@ button.hero-btn svg {
   color: #b8c5cf;
 }
 .hero--night .studio-tile {
-  background: #112438;
-  border-color: rgba(153, 168, 184, 0.16);
+  background: #1b2841;
+  border-color: var(--figure-edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   -webkit-transition: border-color 0.5s ease;
   transition: border-color 0.5s ease;
 }
 .hero--night .studio-tile__face {
   background-color: transparent;
-  background-image: -webkit-linear-gradient(top, rgba(42, 55, 74, 0), #2a374a);
-  background-image: linear-gradient(to bottom, rgba(42, 55, 74, 0), #2a374a);
+  background-image: -webkit-linear-gradient(top, rgba(44, 62, 87, 0), #2c3e57);
+  background-image: linear-gradient(to bottom, rgba(44, 62, 87, 0), #2c3e57);
   color: #00d9c5;
 }
 .hero--night .studio-tile__face path {
@@ -7614,7 +7728,28 @@ button.hero-btn svg {
   fill-opacity: 1;
 }
 .hero--night .studio-choice__label {
-  color: #f5f8fa;
+  -webkit-transition: color 0.5s ease;
+  transition: color 0.5s ease;
+}
+.hero--night .studio-tile:hover + .studio-choice__label,
+.hero--night .studio-tile.is-linked + .studio-choice__label {
+  color: #00d9c5;
+}
+.hero--night .studio-choice__label,
+.hero--night .studio-choice:nth-child(3) .studio-choice__label {
+  color: #b8c5cf;
+  font-size: 16px;
+  font-weight: 400;
+}
+.hero--night .studio-choice .studio-tile:hover + .studio-choice__label,
+.hero--night .studio-choice .studio-tile.is-linked + .studio-choice__label {
+  color: #00d9c5;
+}
+@media (max-width: 480px) {
+  .hero--night .studio-choice__label,
+  .hero--night .studio-choice:nth-child(3) .studio-choice__label {
+    font-size: 14px;
+  }
 }
 .hero--night .studio-times {
   color: #00d9c5;
@@ -7624,7 +7759,7 @@ button.hero-btn svg {
   background-color: transparent;
   background-image: -webkit-linear-gradient(320deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.024));
   background-image: linear-gradient(130deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.024));
-  border-color: rgba(153, 168, 184, 0.16);
+  border-color: var(--figure-edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   -webkit-transition: border-color 0.28s ease;
   transition: border-color 0.28s ease;
@@ -7655,11 +7790,11 @@ button.hero-btn svg {
   stroke: #00d9c5;
 }
 .hero--night .hl-fig--side .hl-slot {
-  --hairline-plate: #112237;
-  --hairline-hi: #445b66;
-  --hairline-edge: #445b66;
-  --hairline-mid: rgba(68, 91, 102, 0.4);
-  --hairline-lo: rgba(68, 91, 102, 0.4);
+  --hairline-plate: #1b253f;
+  --hairline-hi: var(--figure-edge);
+  --hairline-edge: var(--figure-edge);
+  --hairline-mid: rgba(var(--figure-edge-rgb), 0.4);
+  --hairline-lo: rgba(var(--figure-edge-rgb), 0.4);
 }
 .hero--night .hl-fig--side .glow,
 .hero--night .hl-fig--side .tap-mark {
@@ -8147,7 +8282,7 @@ button.hero-btn svg {
 
 .dc--night .mod-money {
   overflow: hidden;
-  background: #0e1931;
+  background: var(--night);
   color: #f5f8fa;
 }
 .dc--night .mod-money .mod-kicker,
@@ -8190,7 +8325,7 @@ button.hero-btn svg {
 }
 
 .dc--night .mod-growth {
-  background: #0e1931;
+  background: var(--night);
   color: #f5f8fa;
 }
 .dc--night .mod-growth .mod-kicker,
@@ -8264,8 +8399,8 @@ button.hero-btn svg {
   height: 967px;
   margin-left: -811px;
   pointer-events: none;
-  background-image: -webkit-radial-gradient(center, ellipse, rgba(37, 134, 114, 0.3), transparent 58%);
-  background-image: radial-gradient(ellipse at center, rgba(37, 134, 114, 0.3), transparent 58%);
+  background-image: -webkit-radial-gradient(center, ellipse, rgba(13, 168, 171, 0.3), transparent 58%);
+  background-image: radial-gradient(ellipse at center, rgba(13, 168, 171, 0.3), transparent 58%);
 }
 .dc--night .mod-money .mod-title:before {
   top: 50%;
@@ -8282,7 +8417,7 @@ button.hero-btn svg {
 .dc--night .mod-plate {
   position: relative;
   overflow: hidden;
-  background: #0e1931;
+  background: var(--night);
 }
 .dc--night .mod-money,
 .dc--night .mod-growth {
@@ -8896,9 +9031,9 @@ button.hero-btn svg {
     bottom: 0;
     width: 272px;
     overflow: hidden;
-    background-color: #13273a;
-    background-image: -webkit-linear-gradient(top, #13273a, #1e3d4c);
-    background-image: linear-gradient(to bottom, #13273a, #1e3d4c);
+    background-color: #1b203b;
+    background-image: -webkit-linear-gradient(top, #1b203b, #1f485b);
+    background-image: linear-gradient(to bottom, #1b203b, #1f485b);
   }
   .mega-grid {
     padding-right: 272px;
@@ -9090,7 +9225,7 @@ button.hero-btn svg {
     backdrop-filter: none;
   }
   .dc--night .mast.is-raised.is-night .mast__inner {
-    background: #0e1931;
+    background: var(--night);
   }
   .dc--night .mast.is-raised:not(.is-night) .mast__inner {
     background: #fff;

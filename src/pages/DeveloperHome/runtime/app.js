@@ -3389,7 +3389,7 @@ window.startDeveloperHome = function () {
       fade.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
       fade.appendChild(svgEl('stop', { offset: '0.3', 'stop-color': '#ffffff', 'stop-opacity': '0.08' }));
       fade.appendChild(svgEl('stop', { offset: '0.7', 'stop-color': '#ffffff', 'stop-opacity': '0.45' }));
-      fade.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#ffffff', 'stop-opacity': '0.75' }));
+      fade.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#ffffff', 'stop-opacity': '0.5' }));
       var mask = svgEl('mask', {
         id: 'gc-mask',
         maskUnits: 'userSpaceOnUse',
@@ -3451,14 +3451,14 @@ window.startDeveloperHome = function () {
         class: 'growth-curve__end growth-curve__active',
         r: '7',
         fill: '#00d9c5',
-        stroke: '#0e1931',
+        stroke: '#1b203b',
         'stroke-width': '4',
       });
       activeDot = svgEl('circle', {
         class: 'growth-curve__active',
         r: '7',
         fill: '#00d9c5',
-        stroke: '#0e1931',
+        stroke: '#1b203b',
         'stroke-width': '4',
         visibility: 'hidden',
       });
@@ -3702,7 +3702,190 @@ window.startDeveloperHome = function () {
   }
   mountGrowthCurve();
   mountHeroDots();
+  mountFinaleWaves();
 };
+function mountFinaleWaves() {
+  var root = document.querySelector('.finale');
+  var canvas = root && root.getElementsByClassName('finale-waves')[0];
+  if (!root || !canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  var noise = makeNoise3D();
+  var colors = ['#00d9c5', '#0da8ab', '#5ad8c4', '#8ce8c9'];
+  var nt = 0;
+  var frame = 0;
+  var running = true;
+  var reduced = false;
+  if (window.matchMedia) {
+    var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reduced = !!(motion && motion.matches);
+  }
+  function drawWidth() {
+    var view = root.clientWidth || 1;
+    return view < 768 ? 768 : view;
+  }
+  function waveCenter() {
+    var title = root.getElementsByTagName('h2')[0];
+    if (!title) return (root.clientHeight || 1) * 0.42;
+    var rootBox = root.getBoundingClientRect();
+    var titleBox = title.getBoundingClientRect();
+    return titleBox.top + titleBox.height / 2 - rootBox.top + 80;
+  }
+  function resize() {
+    var ratio = window.devicePixelRatio || 1;
+    if (ratio > 2) ratio = 2;
+    var w = drawWidth();
+    var h = root.clientHeight || 1;
+    canvas.width = Math.floor(w * ratio);
+    canvas.height = Math.floor(h * ratio);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    canvas.style.marginLeft = -w / 2 + 'px';
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (ctx.filter !== undefined) ctx.filter = 'blur(30px)';
+  }
+  function draw() {
+    var w = drawWidth();
+    var h = root.clientHeight;
+    var centerY = waveCenter();
+    var i;
+    var x;
+    var y;
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = 0.42;
+    if (!reduced) nt += 0.0011;
+    for (i = 0; i < colors.length; i++) {
+      var pts = [];
+      var mid = w / 2;
+      for (x = 0; x <= w; x += 6) {
+        y = noise(x / 900, 0.32 * i, nt) * 100 + centerY;
+        var dist = mid ? Math.abs(x - mid) / mid : 0;
+        if (dist > 1) dist = 1;
+        var fade = 1 - dist;
+        pts.push({ x: x, y: y, half: 1.5 + 23.5 * fade * fade });
+      }
+      if (!pts.length) continue;
+      var last = pts[pts.length - 1];
+      if (last.x < w) pts.push({ x: w, y: last.y, half: 1.5 });
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y - pts[0].half);
+      var p;
+      for (p = 1; p < pts.length; p++) ctx.lineTo(pts[p].x, pts[p].y - pts[p].half);
+      for (p = pts.length - 1; p >= 0; p--) ctx.lineTo(pts[p].x, pts[p].y + pts[p].half);
+      ctx.closePath();
+      ctx.fillStyle = colors[i];
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function loop() {
+    if (!running) return;
+    draw();
+    if (!reduced) frame = window.requestAnimationFrame(loop);
+  }
+  resize();
+  loop();
+  window.addEventListener('resize', function () {
+    resize();
+    if (reduced) draw();
+  });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (entries) {
+      var seen = entries[0] && entries[0].isIntersecting;
+      if (seen && !running && !reduced) {
+        running = true;
+        loop();
+      } else if (!seen) {
+        running = false;
+        if (frame) window.cancelAnimationFrame(frame);
+      }
+    }).observe(root);
+  }
+}
+function makeNoise3D() {
+  var F3 = 1 / 3;
+  var G3 = 1 / 6;
+  var grad3 = [
+    [1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0],
+    [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1],
+    [0, 1, 1], [0, -1, 1], [0, 1, -1], [0, -1, -1]
+  ];
+  var p = [];
+  var perm = [];
+  var permMod12 = [];
+  var i;
+  var j;
+  var swap;
+  for (i = 0; i < 256; i++) p[i] = i;
+  for (i = 255; i > 0; i--) {
+    j = Math.floor(Math.random() * (i + 1));
+    swap = p[i];
+    p[i] = p[j];
+    p[j] = swap;
+  }
+  for (i = 0; i < 512; i++) {
+    perm[i] = p[i & 255];
+    permMod12[i] = perm[i] % 12;
+  }
+  function dot(gi, x, y, z) {
+    var g = grad3[gi];
+    return g[0] * x + g[1] * y + g[2] * z;
+  }
+  function contrib(x, y, z, gi) {
+    var t = 0.6 - x * x - y * y - z * z;
+    if (t < 0) return 0;
+    t *= t;
+    return t * t * dot(gi, x, y, z);
+  }
+  return function (xin, yin, zin) {
+    var s = (xin + yin + zin) * F3;
+    var i0 = Math.floor(xin + s);
+    var j0 = Math.floor(yin + s);
+    var k0 = Math.floor(zin + s);
+    var t = (i0 + j0 + k0) * G3;
+    var x0 = xin - (i0 - t);
+    var y0 = yin - (j0 - t);
+    var z0 = zin - (k0 - t);
+    var i1;
+    var j1;
+    var k1;
+    var i2;
+    var j2;
+    var k2;
+    if (x0 >= y0) {
+      if (y0 >= z0) {
+        i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0;
+      } else if (x0 >= z0) {
+        i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1;
+      } else {
+        i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1;
+      }
+    } else if (y0 < z0) {
+      i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1;
+    } else if (x0 < z0) {
+      i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1;
+    } else {
+      i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0;
+    }
+    var x1 = x0 - i1 + G3;
+    var y1 = y0 - j1 + G3;
+    var z1 = z0 - k1 + G3;
+    var x2 = x0 - i2 + 2 * G3;
+    var y2 = y0 - j2 + 2 * G3;
+    var z2 = z0 - k2 + 2 * G3;
+    var x3 = x0 - 1 + 3 * G3;
+    var y3 = y0 - 1 + 3 * G3;
+    var z3 = z0 - 1 + 3 * G3;
+    var ii = i0 & 255;
+    var jj = j0 & 255;
+    var kk = k0 & 255;
+    return 32 * (
+      contrib(x0, y0, z0, permMod12[ii + perm[jj + perm[kk]]]) +
+      contrib(x1, y1, z1, permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]]) +
+      contrib(x2, y2, z2, permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]]) +
+      contrib(x3, y3, z3, permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]])
+    );
+  };
+}
 function mountHeroDots() {
   var hero = document.querySelector('.hero');
   var field = hero && hero.querySelector('.hero__dot-field');
@@ -3727,4 +3910,19 @@ function mountHeroDots() {
     dotY = -999;
     if (!dotFrame) dotFrame = window.requestAnimationFrame(paintDotHighlight);
   });
+  function placeSideDots() {
+    var deck = hero.querySelector('.prompt-deck');
+    if (!deck) return;
+    var heroRect = hero.getBoundingClientRect();
+    var deckRect = deck.getBoundingClientRect();
+    var curveTop = deckRect.top - heroRect.top - heroRect.width * 0.036;
+    var y = heroRect.height * 0.58;
+    var limit = curveTop - 120;
+    if (y > limit) y = limit;
+    if (y < 160) y = 160;
+    field.style.setProperty('--side-dot-y', Math.round(y) + 'px');
+  }
+  placeSideDots();
+  window.addEventListener('resize', placeSideDots);
+  if (window.ResizeObserver) new ResizeObserver(placeSideDots).observe(hero);
 }
