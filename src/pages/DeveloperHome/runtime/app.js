@@ -3762,7 +3762,7 @@ function mountFinaleWaves() {
   }
   function drawWidth() {
     var view = root.clientWidth || 1;
-    return view < 768 ? 768 : view;
+    return view <= 560 ? 560 : view;
   }
   function waveCenter() {
     var title = root.getElementsByTagName('h2')[0];
@@ -3795,6 +3795,7 @@ function mountFinaleWaves() {
       pass.canvas.style.height = h + 'px';
       pass.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     });
+    placeWaves();
   }
   function drawWave(ctx, index, color, alpha, edgeHalf, centerHalf, amplitude, delay, pull) {
     var w = drawWidth();
@@ -3833,10 +3834,11 @@ function mountFinaleWaves() {
     ctx.fill();
   }
   function placeWaves() {
+    var view = root.clientWidth || 1;
     var scroller = document.querySelector('.home');
     var docs = document.querySelector('.mod-docs');
-    var shift = 0;
-    if (scroller) {
+    var shift = view <= 560 ? -40 : 0;
+    if (view > 560 && scroller) {
       var scrollerBox = scroller.getBoundingClientRect();
       var finaleBox = root.getBoundingClientRect();
       var scrollTop = scroller.scrollTop;
@@ -3991,6 +3993,7 @@ function mountFinaleParticles() {
       var background = 'rgba(' + colors[Math.floor(Math.random() * colors.length)] + ',' + alpha + ')';
       movers.push({
         x: Math.random(),
+        kind: 'mote',
         nodes: addPair(
           specs[i].field,
           specs[i].className,
@@ -4005,18 +4008,42 @@ function mountFinaleParticles() {
     for (n = 0; n < 10; n++) {
       movers.push({
         x: Math.random(),
+        kind: 'haze',
         nodes: addPair(hazes, 'finale-haze', Math.floor(Math.random() * travel), '', spreadDuration(n, 10, 220, 360)),
       });
     }
   }
   function paint() {
-    var width = root.clientWidth || 1;
+    var view = root.clientWidth || 1;
+    var width = view <= 560 ? 560 : view;
     var g;
     var m;
     var left;
+    var hide;
+    var moteIndex = 0;
+    if (view <= 560) {
+      layer.style.left = '50%';
+      layer.style.right = 'auto';
+      layer.style.width = '560px';
+      layer.style.marginLeft = '-280px';
+    } else {
+      layer.style.left = '';
+      layer.style.right = '';
+      layer.style.width = '';
+      layer.style.marginLeft = '';
+    }
     for (g = 0; g < movers.length; g++) {
+      hide = false;
+      if (view <= 560 && movers[g].kind === 'haze') hide = true;
+      if (movers[g].kind === 'mote') {
+        if (view <= 560 && moteIndex % 2 === 1) hide = true;
+        moteIndex += 1;
+      }
       left = Math.round(movers[g].x * width) + 'px';
-      for (m = 0; m < movers[g].nodes.length; m++) movers[g].nodes[m].style.left = left;
+      for (m = 0; m < movers[g].nodes.length; m++) {
+        movers[g].nodes[m].style.left = left;
+        movers[g].nodes[m].style.display = hide ? 'none' : '';
+      }
     }
   }
   var reduced = false;
