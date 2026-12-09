@@ -305,6 +305,50 @@ html.is-keyboard :focus {
   -webkit-transform: translateX(2px);
   transform: translateX(2px);
 }
+.navy-pill--prompt {
+  position: relative;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.navy-pill__spark {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+.navy-pill__idle,
+.navy-pill__done {
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.navy-pill__done {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  -webkit-justify-content: center;
+  justify-content: center;
+  opacity: 0;
+}
+.navy-pill--prompt.is-copied .navy-pill__idle {
+  visibility: hidden;
+}
+.navy-pill--prompt.is-copied .navy-pill__done {
+  opacity: 1;
+}
+.navy-pill__check {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
 .btn--ghost {
   margin-left: 8px;
   background: #fff;
@@ -7762,6 +7806,10 @@ button.hero-btn svg {
   fill: none;
   -webkit-transition: opacity 0.28s ease;
   transition: opacity 0.28s ease;
+}
+.prompt-deck__copy-mark path {
+  fill: currentColor;
+  stroke: none;
 }
 .prompt-deck__copy-check {
   opacity: 0;

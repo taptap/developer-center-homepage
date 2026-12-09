@@ -224,6 +224,27 @@ function copyFinalePrompt() {
     }, 3000);
   });
 }
+const moneyCopied = ref(false);
+const operateCopied = ref(false);
+let moneyCopyTimer = 0;
+let operateCopyTimer = 0;
+function sectionPromptText(key) {
+  var tail = key === 'money' ? '向我介绍TapTap的变现方案。' : '为版本更新和持续运营提供建议和规划方案。';
+  return '查阅 ' + links.agentPrompt + '，根据我的想法或现有项目，' + tail;
+}
+function copySectionPrompt(key) {
+  writeClipboard(sectionPromptText(key), function (ok) {
+    var copied = key === 'money' ? moneyCopied : operateCopied;
+    window.clearTimeout(key === 'money' ? moneyCopyTimer : operateCopyTimer);
+    copied.value = !!ok;
+    if (!ok) return;
+    var timer = window.setTimeout(function () {
+      copied.value = false;
+    }, 3000);
+    if (key === 'money') moneyCopyTimer = timer;
+    else operateCopyTimer = timer;
+  });
+}
 function fitDeckTools() {
   var bar = document.getElementById('promptDeckBar');
   var tools = document.getElementById('promptDeckTools');
@@ -273,6 +294,8 @@ onBeforeUnmount(function () {
   window.clearTimeout(deckCopyTimer);
   window.clearTimeout(deckToastTimer);
   window.clearTimeout(deckToastHideTimer);
+  window.clearTimeout(moneyCopyTimer);
+  window.clearTimeout(operateCopyTimer);
 });
 </script>
 
@@ -1341,20 +1364,10 @@ onBeforeUnmount(function () {
                     @click="copyDeckPrompt"
                   >
                     <span class="prompt-deck__copy-ico">
-                      <svg
-                        class="prompt-deck__copy-mark"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <rect x="9" y="9" width="13" height="13" rx="2" stroke-width="2"></rect>
+                      <svg class="prompt-deck__copy-mark" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
                         <path
-                          d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></path>
+                          d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                        />
                       </svg>
                       <svg class="prompt-deck__copy-check" viewBox="0 0 256 256" aria-hidden="true">
                         <path fill="currentColor" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Z" />
@@ -2237,20 +2250,43 @@ onBeforeUnmount(function () {
             </div>
             <div class="money-foot">
               <p>开通条件与支持范围，详见对应文档。</p>
-              <button type="button" class="navy-pill money-ai" data-task="monetize">
-                让 AI 帮我选择与接入
-                <svg
-                  class="pico navy-pill__arrow"
-                  viewBox="0 0 256 256"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"
-                  />
-                </svg>
+              <button
+                type="button"
+                class="navy-pill navy-pill--prompt money-ai"
+                :class="{ 'is-copied': moneyCopied }"
+                @click="copySectionPrompt('money')"
+              >
+                <span class="navy-pill__idle" :aria-hidden="moneyCopied ? 'true' : 'false'">
+                  <svg
+                    class="navy-pill__spark"
+                    viewBox="0 0 256 256"
+                    width="18"
+                    height="18"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                    />
+                  </svg>
+                  让 AI 帮我选择与接入
+                </span>
+                <span class="navy-pill__done" :aria-hidden="moneyCopied ? 'false' : 'true'">
+                  <svg
+                    class="navy-pill__check"
+                    viewBox="0 0 256 256"
+                    width="18"
+                    height="18"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"
+                    />
+                  </svg>
+                  <span>已复制指令</span>
+                </span>
               </button>
             </div>
           </div>
@@ -2288,7 +2324,44 @@ onBeforeUnmount(function () {
                 <p class="mod-kicker">MEET YOUR PLAYERS</p>
                 <h2 class="mod-title"><span>倾听</span>玩家的声音，<br />找到下一步方向。</h2>
                 <p class="growth-intro">把社区反馈与游戏数据结合起来，<br />为版本更新和持续运营提供依据。</p>
-                <NavyPill data-task="operate">和 AI 一起安排下一步</NavyPill>
+                <button
+                  type="button"
+                  class="navy-pill navy-pill--prompt"
+                  :class="{ 'is-copied': operateCopied }"
+                  @click="copySectionPrompt('operate')"
+                >
+                  <span class="navy-pill__idle" :aria-hidden="operateCopied ? 'true' : 'false'">
+                    <svg
+                      class="navy-pill__spark"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                      />
+                    </svg>
+                    和 AI 一起安排下一步
+                  </span>
+                  <span class="navy-pill__done" :aria-hidden="operateCopied ? 'false' : 'true'">
+                    <svg
+                      class="navy-pill__check"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"
+                      />
+                    </svg>
+                    <span>已复制指令</span>
+                  </span>
+                </button>
                 <div class="growth-more">
                   <a :href="links.adPlatform" target="_blank" rel="noopener">广告推广</a>
                   <a :href="links.resExchange" target="_blank" rel="noopener">资源置换</a>
@@ -2556,7 +2629,7 @@ onBeforeUnmount(function () {
                     d="M172 104 L118 158 L88 128"
                   />
                 </svg>
-                <span>已复制</span>
+                <span>已复制指令</span>
               </span>
             </button>
           </div>
