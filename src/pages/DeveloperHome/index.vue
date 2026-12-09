@@ -2583,7 +2583,7 @@ onBeforeUnmount(function () {
         </div>
       </section>
       <div class="finale">
-        <canvas class="finale-waves" aria-hidden="true"></canvas>
+        <div class="finale-waves" aria-hidden="true"></div>
         <div class="finale-particles" aria-hidden="true">
           <div class="finale-hazes"></div>
           <div class="finale-starfield finale-starfield--sm"></div>

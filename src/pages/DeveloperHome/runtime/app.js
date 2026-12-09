@@ -1373,7 +1373,8 @@ window.startDeveloperHome = function () {
           var tileMid = leftBox.top + leftBox.height / 2;
           function inkX(fig, side) {
             var svg = fig.querySelector('svg');
-            var ctm = svg.getScreenCTM();
+            var ctm = svg && svg.getScreenCTM();
+            if (!ctm) return null;
             var edge = side === 'right' ? -Infinity : Infinity;
             var nodes = svg.querySelectorAll('path,ellipse,circle');
             var i;
@@ -1386,35 +1387,52 @@ window.startDeveloperHome = function () {
               var p2 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(ctm);
               var minX = Math.min(p1.x, p2.x);
               var maxX = Math.max(p1.x, p2.x);
+              if (!isFinite(minX) || !isFinite(maxX)) continue;
               if (side === 'right' && maxX > edge) edge = maxX;
               if (side === 'left' && minX < edge) edge = minX;
             }
-            return edge;
+            return isFinite(edge) ? edge : null;
           }
-          var leftOuter = (leftFig ? inkX(leftFig, 'right') : leftEdge.right) + 14;
-          var rightOuter = (rightFig ? inkX(rightFig, 'left') : rightEdge.left) - 14;
-          var fromLeft = local(leftEdge, leftOuter, tileMid);
-          var toLeft = local(leftBox, leftBox.left, tileMid);
-          var fromRight = local(rightBox, rightBox.right, tileMid);
-          var toRight = local(rightEdge, rightOuter, tileMid);
-          leftPath.setAttribute(
-            'd',
-            'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
-          );
-          rightPath.setAttribute(
-            'd',
-            'M ' + round(fromRight.x) + ' ' + round(fromRight.y) + ' L ' + round(toRight.x) + ' ' + round(toRight.y),
-          );
-          if (leftBeam)
-            leftBeam.setAttribute(
+          var leftInk = leftFig ? inkX(leftFig, 'right') : leftEdge.right;
+          var rightInk = rightFig ? inkX(rightFig, 'left') : rightEdge.left;
+          var leftOuter = typeof leftInk === 'number' && isFinite(leftInk) ? leftInk + 14 : null;
+          var rightOuter = typeof rightInk === 'number' && isFinite(rightInk) ? rightInk - 14 : null;
+          if (leftOuter === null || rightOuter === null) {
+            leftPath.setAttribute('d', '');
+            rightPath.setAttribute('d', '');
+            if (leftBeam) leftBeam.setAttribute('d', '');
+            if (rightBeam) rightBeam.setAttribute('d', '');
+          } else {
+            var fromLeft = local(leftEdge, leftOuter, tileMid);
+            var toLeft = local(leftBox, leftBox.left, tileMid);
+            var fromRight = local(rightBox, rightBox.right, tileMid);
+            var toRight = local(rightEdge, rightOuter, tileMid);
+            leftPath.setAttribute(
               'd',
               'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
             );
-          if (rightBeam)
-            rightBeam.setAttribute(
+            rightPath.setAttribute(
               'd',
-              'M ' + round(toRight.x) + ' ' + round(toRight.y) + ' L ' + round(fromRight.x) + ' ' + round(fromRight.y),
+              'M ' + round(fromRight.x) + ' ' + round(fromRight.y) + ' L ' + round(toRight.x) + ' ' + round(toRight.y),
             );
+            if (leftBeam)
+              leftBeam.setAttribute(
+                'd',
+                'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
+              );
+            if (rightBeam)
+              rightBeam.setAttribute(
+                'd',
+                'M ' +
+                  round(toRight.x) +
+                  ' ' +
+                  round(toRight.y) +
+                  ' L ' +
+                  round(fromRight.x) +
+                  ' ' +
+                  round(fromRight.y),
+              );
+          }
           if (downPath && services) {
             var servicesBox = services.getBoundingClientRect();
             var times = document.querySelector('.studio-times');
@@ -3674,11 +3692,39 @@ window.startDeveloperHome = function () {
   mountFinaleWaves();
   mountFinaleParticles();
 };
+function canvasBlurWorks() {
+  var canvas = document.createElement('canvas');
+  var ctx = canvas.getContext && canvas.getContext('2d');
+  var pixel;
+  if (!ctx || ctx.filter === undefined) return false;
+  canvas.width = 16;
+  canvas.height = 16;
+  try {
+    ctx.filter = 'blur(8px)';
+  } catch (err) {
+    return false;
+  }
+  if (!ctx.filter) return false;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(7, 7, 2, 2);
+  try {
+    pixel = ctx.getImageData(0, 8, 1, 1).data;
+  } catch (err) {
+    return false;
+  }
+  return pixel[3] > 0;
+}
 function mountFinaleWaves() {
   var root = document.querySelector('.finale');
-  var canvas = root && root.getElementsByClassName('finale-waves')[0];
-  if (!root || !canvas || !canvas.getContext) return;
-  var ctx = canvas.getContext('2d');
+  var layer = root && root.getElementsByClassName('finale-waves')[0];
+  if (!root || !layer) return;
+  var filterBlur = canvasBlurWorks();
+  var passes = [
+    { blur: 30, canvas: null, ctx: null },
+    { blur: 2, canvas: null, ctx: null },
+    { blur: 15, canvas: null, ctx: null },
+    { blur: 2, canvas: null, ctx: null },
+  ];
   var noise = makeNoise3D();
   var colors = [
     { color: '#00d9c5', alpha: 0.378 },
@@ -3690,9 +3736,29 @@ function mountFinaleWaves() {
   var frame = 0;
   var running = true;
   var reduced = false;
+  var passCount = filterBlur ? 1 : passes.length;
+  var passIndex;
   if (window.matchMedia) {
     var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     reduced = !!(motion && motion.matches);
+  }
+  for (passIndex = 0; passIndex < passCount; passIndex++) {
+    var canvas = document.createElement('canvas');
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.className = filterBlur ? 'finale-wave' : 'finale-wave finale-wave--' + passes[passIndex].blur;
+    layer.appendChild(canvas);
+    if (filterBlur) {
+      var share;
+      for (share = 0; share < passes.length; share++) {
+        passes[share].canvas = canvas;
+        passes[share].ctx = ctx;
+      }
+      break;
+    }
+    passes[passIndex].canvas = canvas;
+    passes[passIndex].ctx = ctx;
   }
   function drawWidth() {
     var view = root.clientWidth || 1;
@@ -3705,20 +3771,32 @@ function mountFinaleWaves() {
     var titleBox = title.getBoundingClientRect();
     return titleBox.top + titleBox.height / 2 - rootBox.top + 136;
   }
+  function eachCanvas(fn) {
+    var seen = [];
+    var i;
+    for (i = 0; i < passes.length; i++) {
+      if (!passes[i].canvas || seen.indexOf(passes[i].canvas) >= 0) continue;
+      seen.push(passes[i].canvas);
+      fn(passes[i]);
+    }
+  }
   function resize() {
     var ratio = window.devicePixelRatio || 1;
-    if (ratio > 2) ratio = 2;
     var w = drawWidth();
     var h = root.clientHeight || 1;
-    canvas.width = Math.floor(w * ratio);
-    canvas.height = Math.floor(h * ratio);
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
-    canvas.style.marginLeft = -w / 2 + 'px';
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (ctx.filter !== undefined) ctx.filter = 'blur(30px)';
+    if (ratio > 2) ratio = 2;
+    layer.style.width = w + 'px';
+    layer.style.height = h + 'px';
+    layer.style.marginLeft = -w / 2 + 'px';
+    eachCanvas(function (pass) {
+      pass.canvas.width = Math.floor(w * ratio);
+      pass.canvas.height = Math.floor(h * ratio);
+      pass.canvas.style.width = w + 'px';
+      pass.canvas.style.height = h + 'px';
+      pass.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    });
   }
-  function drawWave(index, color, alpha, edgeHalf, centerHalf, amplitude, delay, pull) {
+  function drawWave(ctx, index, color, alpha, edgeHalf, centerHalf, amplitude, delay, pull) {
     var w = drawWidth();
     var centerY = waveCenter();
     var pts = [];
@@ -3784,27 +3862,34 @@ function mountFinaleWaves() {
       if (lift < 0) lift = 0;
       shift = -lift * 0.5 * (1 - progress);
     }
-    canvas.style.webkitTransform = 'translateY(' + shift + 'px)';
-    canvas.style.transform = 'translateY(' + shift + 'px)';
+    layer.style.webkitTransform = 'translateY(' + shift + 'px)';
+    layer.style.transform = 'translateY(' + shift + 'px)';
+  }
+  function passCtx(index) {
+    var pass = passes[index];
+    if (filterBlur && pass.ctx.filter !== undefined) pass.ctx.filter = 'blur(' + pass.blur + 'px)';
+    return pass.ctx;
   }
   function draw() {
     var w = drawWidth();
     var h = root.clientHeight;
     var i;
-    if (ctx.filter !== undefined) ctx.filter = 'none';
-    ctx.clearRect(0, 0, w, h);
+    eachCanvas(function (pass) {
+      if (filterBlur && pass.ctx.filter !== undefined) pass.ctx.filter = 'none';
+      pass.ctx.clearRect(0, 0, w, h);
+    });
     if (!reduced) nt += 0.0011;
-    if (ctx.filter !== undefined) ctx.filter = 'blur(30px)';
-    for (i = 0; i < colors.length; i++) drawWave(i, colors[i].color, colors[i].alpha, 1.5, 25, i < 3 ? 75 : 100);
-    if (ctx.filter !== undefined) ctx.filter = 'blur(2px)';
-    drawWave(colors.length, '#26edcf', 0.8, 0, 1, 50);
-    if (ctx.filter !== undefined) ctx.filter = 'blur(15px)';
-    drawWave(colors.length + 1, '#26edcf', 1, 0.5, 5, 100, 0, 0.35);
-    if (ctx.filter !== undefined) ctx.filter = 'blur(2px)';
-    drawWave(colors.length, '#26edcf', 0.3, 0, 1, 50, 0.12);
-    drawWave(colors.length, '#26edcf', 0.22, 0, 1, 50, 0.24);
-    ctx.globalAlpha = 1;
-    if (ctx.filter !== undefined) ctx.filter = 'none';
+    var soft = passCtx(0);
+    for (i = 0; i < colors.length; i++) drawWave(soft, i, colors[i].color, colors[i].alpha, 1.5, 25, i < 3 ? 75 : 100);
+    drawWave(passCtx(1), colors.length, '#26edcf', 0.8, 0, 1, 50);
+    drawWave(passCtx(2), colors.length + 1, '#26edcf', 1, 0.5, 5, 100, 0, 0.35);
+    var crisp = passCtx(3);
+    drawWave(crisp, colors.length, '#26edcf', 0.3, 0, 1, 50, 0.12);
+    drawWave(crisp, colors.length, '#26edcf', 0.22, 0, 1, 50, 0.24);
+    eachCanvas(function (pass) {
+      pass.ctx.globalAlpha = 1;
+      if (filterBlur && pass.ctx.filter !== undefined) pass.ctx.filter = 'none';
+    });
     placeWaves();
   }
   function loop() {
