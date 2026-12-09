@@ -19,16 +19,16 @@
   },
   "dependencies": {
     "js-cookie": "3.0.8",
-    "vue": "3.5.44"
+    "vue": "3.5.47"
   },
   "devDependencies": {
-    "@types/node": "26.6.5",
-    "@vitejs/plugin-vue": "6.0.10",
-    "prettier": "3.9.10",
+    "@types/node": "26.6.11",
+    "@vitejs/plugin-vue": "6.1.1",
+    "prettier": "3.10.2",
     "puppeteer": "25.14.0",
     "typescript": "5.9.3",
-    "vite": "8.3.4",
-    "vue-tsc": "3.3.13"
+    "vite": "8.4.1",
+    "vue-tsc": "3.4.0"
   },
   "repository": {
     "type": "git",
