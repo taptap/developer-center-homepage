@@ -94,7 +94,9 @@ watch(splitHero, function () {
 
 const deckCopyLabel = ref('复制 Prompt 指令');
 const deckCopied = ref(false);
+const finaleCopied = ref(false);
 let deckCopyTimer = 0;
+let finaleCopyTimer = 0;
 let deckToastTimer = 0;
 let deckToastHideTimer = 0;
 
@@ -176,25 +178,20 @@ function onDeckChipKey(event) {
   event.preventDefault();
   scrollDeckChip(event);
 }
-function copyDeckPrompt() {
-  const textToCopy = deckPromptText();
-  function finish(ok) {
-    markDeckCopied(ok);
-    if (ok && !document.querySelector('.hero--night')) showDeckToast();
-  }
+function writeClipboard(text, done) {
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(textToCopy).then(
+    navigator.clipboard.writeText(text).then(
       function () {
-        finish(true);
+        done(true);
       },
       function () {
-        finish(false);
+        done(false);
       },
     );
     return;
   }
   const ta = document.createElement('textarea');
-  ta.value = textToCopy;
+  ta.value = text;
   ta.setAttribute('readonly', '');
   ta.style.position = 'fixed';
   ta.style.left = '0';
@@ -209,7 +206,23 @@ function copyDeckPrompt() {
     ok = false;
   }
   if (ta.parentNode) ta.parentNode.removeChild(ta);
-  finish(ok);
+  done(ok);
+}
+function copyDeckPrompt() {
+  writeClipboard(deckPromptText(), function (ok) {
+    markDeckCopied(ok);
+    if (ok && !document.querySelector('.hero--night')) showDeckToast();
+  });
+}
+function copyFinalePrompt() {
+  writeClipboard(deckPromptText(), function (ok) {
+    window.clearTimeout(finaleCopyTimer);
+    finaleCopied.value = !!ok;
+    if (!ok) return;
+    finaleCopyTimer = window.setTimeout(function () {
+      finaleCopied.value = false;
+    }, 3000);
+  });
 }
 function fitDeckTools() {
   var bar = document.getElementById('promptDeckBar');
@@ -2498,17 +2511,53 @@ onBeforeUnmount(function () {
       </section>
       <div class="finale">
         <canvas class="finale-waves" aria-hidden="true"></canvas>
+        <div class="finale-particles" aria-hidden="true">
+          <div class="finale-hazes"></div>
+          <div class="finale-starfield finale-starfield--sm"></div>
+          <div class="finale-starfield finale-starfield--md"></div>
+          <div class="finale-starfield finale-starfield--lg"></div>
+        </div>
         <section class="end">
           <div class="wrap">
             <p class="end-kicker">YOUR NEXT GAME STARTS HERE</p>
             <h2>下一个好玩的想法<br /><span>现在就开始</span></h2>
-            <button type="button" class="end-copy" id="copyIdea">
-              <svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"
-                />
-              </svg>
-              复制指令给 AI Agent
+            <button type="button" class="end-copy" :class="{ 'is-copied': finaleCopied }" @click="copyFinalePrompt">
+              <span class="end-copy__glow" aria-hidden="true">
+                <span class="end-copy__orb end-copy__orb--1"></span>
+                <span class="end-copy__orb end-copy__orb--2"></span>
+                <span class="end-copy__orb end-copy__orb--3"></span>
+                <span class="end-copy__orb end-copy__orb--4"></span>
+                <span class="end-copy__orb end-copy__orb--5"></span>
+                <span class="end-copy__orb end-copy__orb--6"></span>
+                <span class="end-copy__orb end-copy__orb--7"></span>
+                <span class="end-copy__orb end-copy__orb--8"></span>
+                <span class="end-copy__orb end-copy__orb--9"></span>
+                <span class="end-copy__orb end-copy__orb--10"></span>
+                <span class="end-copy__orb end-copy__orb--11"></span>
+                <span class="end-copy__orb end-copy__orb--12"></span>
+              </span>
+              <span class="end-copy__idle">
+                <svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="#fff" aria-hidden="true">
+                  <path
+                    d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                  />
+                </svg>
+                <span>复制指令给 AI Agent</span>
+              </span>
+              <span class="end-copy__done">
+                <svg class="pico" viewBox="0 0 256 256" width="18" height="18" aria-hidden="true">
+                  <path fill="#fff" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Z" />
+                  <path
+                    fill="none"
+                    stroke="#00c9b6"
+                    stroke-width="20"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M172 104 L118 158 L88 128"
+                  />
+                </svg>
+                <span>已复制</span>
+              </span>
             </button>
           </div>
         </section>

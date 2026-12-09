@@ -3096,37 +3096,6 @@ window.startDeveloperHome = function () {
       area.parentNode.removeChild(area);
     });
 
-  var copyIdea = document.getElementById('copyIdea');
-  if (copyIdea)
-    copyIdea.addEventListener('click', function () {
-      var box = document.getElementById('promptBox');
-      var text = box ? box.textContent.replace(/^\s+|\s+$/g, '') : '';
-      function done(ok) {
-        showToast(ok ? '已复制，粘贴到你的 AI Agent 即可' : '可在指令框中选择文字并复制');
-      }
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(
-          function () {
-            done(true);
-          },
-          function () {
-            done(false);
-          },
-        );
-        return;
-      }
-      var area = document.createElement('textarea');
-      area.value = text;
-      document.body.appendChild(area);
-      area.select();
-      try {
-        done(document.execCommand('copy'));
-      } catch (err) {
-        done(false);
-      }
-      area.parentNode.removeChild(area);
-    });
-
   var waveOptions = {
     color: '#2cffe2',
     accent: '#b0baff',
@@ -3703,6 +3672,7 @@ window.startDeveloperHome = function () {
   mountGrowthCurve();
   mountHeroDots();
   mountFinaleWaves();
+  mountFinaleParticles();
 };
 function mountFinaleWaves() {
   var root = document.querySelector('.finale');
@@ -3710,7 +3680,12 @@ function mountFinaleWaves() {
   if (!root || !canvas || !canvas.getContext) return;
   var ctx = canvas.getContext('2d');
   var noise = makeNoise3D();
-  var colors = ['#00d9c5', '#0da8ab', '#5ad8c4', '#8ce8c9'];
+  var colors = [
+    { color: '#00d9c5', alpha: 0.378 },
+    { color: '#0da8ab', alpha: 0.72 },
+    { color: '#1bd3e7', alpha: 0.27 },
+    { color: '#26edcf', alpha: 0.2 },
+  ];
   var nt = 0;
   var frame = 0;
   var running = true;
@@ -3728,7 +3703,7 @@ function mountFinaleWaves() {
     if (!title) return (root.clientHeight || 1) * 0.42;
     var rootBox = root.getBoundingClientRect();
     var titleBox = title.getBoundingClientRect();
-    return titleBox.top + titleBox.height / 2 - rootBox.top + 80;
+    return titleBox.top + titleBox.height / 2 - rootBox.top + 136;
   }
   function resize() {
     var ratio = window.devicePixelRatio || 1;
@@ -3743,39 +3718,94 @@ function mountFinaleWaves() {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     if (ctx.filter !== undefined) ctx.filter = 'blur(30px)';
   }
+  function drawWave(index, color, alpha, edgeHalf, centerHalf, amplitude, delay, pull) {
+    var w = drawWidth();
+    var centerY = waveCenter();
+    var pts = [];
+    var mid = w / 2;
+    var x;
+    var y;
+    var time = nt - (delay || 0);
+    var wave;
+    var thin;
+    if (!amplitude) amplitude = 100;
+    ctx.globalAlpha = alpha;
+    for (x = 0; x <= w; x += 6) {
+      wave = noise(x / 900, 0.32 * index, time) * amplitude;
+      if (pull) {
+        thin = noise(x / 900, 0.32 * colors.length, nt) * 50;
+        wave += (thin - wave) * pull;
+      }
+      y = wave + centerY;
+      var dist = mid ? Math.abs(x - mid) / mid : 0;
+      if (dist > 1) dist = 1;
+      var fade = 1 - dist;
+      pts.push({ x: x, y: y, half: edgeHalf + (centerHalf - edgeHalf) * fade * fade });
+    }
+    if (!pts.length) return;
+    var last = pts[pts.length - 1];
+    if (last.x < w) pts.push({ x: w, y: last.y, half: edgeHalf });
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y - pts[0].half);
+    var p;
+    for (p = 1; p < pts.length; p++) ctx.lineTo(pts[p].x, pts[p].y - pts[p].half);
+    for (p = pts.length - 1; p >= 0; p--) ctx.lineTo(pts[p].x, pts[p].y + pts[p].half);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  function placeWaves() {
+    var scroller = document.querySelector('.home');
+    var docs = document.querySelector('.mod-docs');
+    var shift = 0;
+    if (scroller) {
+      var scrollerBox = scroller.getBoundingClientRect();
+      var finaleBox = root.getBoundingClientRect();
+      var scrollTop = scroller.scrollTop;
+      var viewH = scroller.clientHeight || 1;
+      var maxScroll = scroller.scrollHeight - viewH;
+      var finaleTop = finaleBox.top - scrollerBox.top + scrollTop;
+      var enter = finaleTop - viewH;
+      var span = maxScroll - enter;
+      var progress = 1;
+      var lift = waveCenter();
+      var docsBox;
+      var docsCenter;
+      if (span > 1) {
+        progress = (scrollTop - enter) / span;
+        if (progress < 0) progress = 0;
+        if (progress > 1) progress = 1;
+      }
+      if (docs) {
+        docsBox = docs.getBoundingClientRect();
+        docsCenter = docsBox.top - scrollerBox.top + scrollTop + docsBox.height / 2;
+        lift = finaleTop + waveCenter() - docsCenter;
+      }
+      if (lift < 0) lift = 0;
+      shift = -lift * 0.5 * (1 - progress);
+    }
+    canvas.style.webkitTransform = 'translateY(' + shift + 'px)';
+    canvas.style.transform = 'translateY(' + shift + 'px)';
+  }
   function draw() {
     var w = drawWidth();
     var h = root.clientHeight;
-    var centerY = waveCenter();
     var i;
-    var x;
-    var y;
+    if (ctx.filter !== undefined) ctx.filter = 'none';
     ctx.clearRect(0, 0, w, h);
-    ctx.globalAlpha = 0.42;
     if (!reduced) nt += 0.0011;
-    for (i = 0; i < colors.length; i++) {
-      var pts = [];
-      var mid = w / 2;
-      for (x = 0; x <= w; x += 6) {
-        y = noise(x / 900, 0.32 * i, nt) * 100 + centerY;
-        var dist = mid ? Math.abs(x - mid) / mid : 0;
-        if (dist > 1) dist = 1;
-        var fade = 1 - dist;
-        pts.push({ x: x, y: y, half: 1.5 + 23.5 * fade * fade });
-      }
-      if (!pts.length) continue;
-      var last = pts[pts.length - 1];
-      if (last.x < w) pts.push({ x: w, y: last.y, half: 1.5 });
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y - pts[0].half);
-      var p;
-      for (p = 1; p < pts.length; p++) ctx.lineTo(pts[p].x, pts[p].y - pts[p].half);
-      for (p = pts.length - 1; p >= 0; p--) ctx.lineTo(pts[p].x, pts[p].y + pts[p].half);
-      ctx.closePath();
-      ctx.fillStyle = colors[i];
-      ctx.fill();
-    }
+    if (ctx.filter !== undefined) ctx.filter = 'blur(30px)';
+    for (i = 0; i < colors.length; i++) drawWave(i, colors[i].color, colors[i].alpha, 1.5, 25, i < 3 ? 75 : 100);
+    if (ctx.filter !== undefined) ctx.filter = 'blur(2px)';
+    drawWave(colors.length, '#26edcf', 0.8, 0, 1, 50);
+    if (ctx.filter !== undefined) ctx.filter = 'blur(15px)';
+    drawWave(colors.length + 1, '#26edcf', 1, 0.5, 5, 100, 0, 0.35);
+    if (ctx.filter !== undefined) ctx.filter = 'blur(2px)';
+    drawWave(colors.length, '#26edcf', 0.3, 0, 1, 50, 0.12);
+    drawWave(colors.length, '#26edcf', 0.22, 0, 1, 50, 0.24);
     ctx.globalAlpha = 1;
+    if (ctx.filter !== undefined) ctx.filter = 'none';
+    placeWaves();
   }
   function loop() {
     if (!running) return;
@@ -3801,13 +3831,141 @@ function mountFinaleWaves() {
     }).observe(root);
   }
 }
+function mountFinaleParticles() {
+  var root = document.querySelector('.finale');
+  var layer = root && root.getElementsByClassName('finale-particles')[0];
+  if (!root || !layer) return;
+  var travel = 2000;
+  var counts = [
+    Math.round(Math.round(Math.round((700 * 2) / 3) / 2) / 2),
+    Math.round(Math.round((200 * 2) / 3) / 2),
+    Math.round(Math.round(Math.round((100 * 2) / 3) / 2) / 2),
+  ];
+  var colors = ['0,217,197', '13,168,171', '27,211,231', '38,237,207'];
+  var alphaBands = [
+    [35, 50],
+    [23, 34],
+    [10, 22],
+  ];
+  var fields = layer.getElementsByClassName('finale-starfield');
+  var hazes = layer.getElementsByClassName('finale-hazes')[0];
+  var movers = [];
+  var i;
+  var n;
+  function randomSpan(min, max) {
+    return Math.round((min + Math.random() * (max - min)) * 10) / 10;
+  }
+  function spreadDuration(index, count, min, max) {
+    var t = count <= 1 ? 0.5 : index / (count - 1);
+    var jitter = (Math.random() - 0.5) * ((max - min) / Math.max(count, 1));
+    var value = min + t * (max - min) + jitter;
+    if (value < min) value = min;
+    if (value > max) value = max;
+    return Math.round(value * 10) / 10;
+  }
+  function addPair(parent, className, y, background, duration) {
+    var node = document.createElement('div');
+    var clone;
+    var delay = -randomSpan(0, duration);
+    node.className = className;
+    node.style.top = y + 'px';
+    if (background) node.style.background = background;
+    node.style.webkitAnimationDuration = duration + 's';
+    node.style.animationDuration = duration + 's';
+    node.style.webkitAnimationDelay = delay + 's';
+    node.style.animationDelay = delay + 's';
+    clone = node.cloneNode(false);
+    clone.style.top = y + travel + 'px';
+    parent.appendChild(node);
+    parent.appendChild(clone);
+    return [node, clone];
+  }
+  var specs = [
+    { field: fields[0], count: counts[0], className: 'finale-mote', band: alphaBands[0], min: 45, max: 320 },
+    {
+      field: fields[1],
+      count: counts[1],
+      className: 'finale-mote finale-mote--md',
+      band: alphaBands[1],
+      min: 55,
+      max: 380,
+    },
+    {
+      field: fields[2],
+      count: counts[2],
+      className: 'finale-mote finale-mote--lg',
+      band: alphaBands[2],
+      min: 75,
+      max: 460,
+    },
+  ];
+  for (i = 0; i < specs.length; i++) {
+    if (!specs[i].field) continue;
+    for (n = 0; n < specs[i].count; n++) {
+      var alpha = (specs[i].band[0] + Math.floor(Math.random() * (specs[i].band[1] - specs[i].band[0] + 1))) / 100;
+      var background = 'rgba(' + colors[Math.floor(Math.random() * colors.length)] + ',' + alpha + ')';
+      movers.push({
+        x: Math.random(),
+        nodes: addPair(
+          specs[i].field,
+          specs[i].className,
+          Math.floor(Math.random() * travel),
+          background,
+          randomSpan(specs[i].min, specs[i].max),
+        ),
+      });
+    }
+  }
+  if (hazes) {
+    for (n = 0; n < 10; n++) {
+      movers.push({
+        x: Math.random(),
+        nodes: addPair(hazes, 'finale-haze', Math.floor(Math.random() * travel), '', spreadDuration(n, 10, 220, 360)),
+      });
+    }
+  }
+  function paint() {
+    var width = root.clientWidth || 1;
+    var g;
+    var m;
+    var left;
+    for (g = 0; g < movers.length; g++) {
+      left = Math.round(movers[g].x * width) + 'px';
+      for (m = 0; m < movers[g].nodes.length; m++) movers[g].nodes[m].style.left = left;
+    }
+  }
+  var reduced = false;
+  if (window.matchMedia) {
+    var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reduced = !!(motion && motion.matches);
+  }
+  if (reduced) layer.classList.add('is-static');
+  paint();
+  window.addEventListener('resize', paint);
+  if (window.IntersectionObserver && !reduced) {
+    new IntersectionObserver(function (entries) {
+      var seen = entries[0] && entries[0].isIntersecting;
+      if (seen) layer.classList.remove('is-paused');
+      else layer.classList.add('is-paused');
+    }).observe(root);
+  }
+}
 function makeNoise3D() {
   var F3 = 1 / 3;
   var G3 = 1 / 6;
   var grad3 = [
-    [1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0],
-    [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1],
-    [0, 1, 1], [0, -1, 1], [0, 1, -1], [0, -1, -1]
+    [1, 1, 0],
+    [-1, 1, 0],
+    [1, -1, 0],
+    [-1, -1, 0],
+    [1, 0, 1],
+    [-1, 0, 1],
+    [1, 0, -1],
+    [-1, 0, -1],
+    [0, 1, 1],
+    [0, -1, 1],
+    [0, 1, -1],
+    [0, -1, -1],
   ];
   var p = [];
   var perm = [];
@@ -3853,18 +4011,48 @@ function makeNoise3D() {
     var k2;
     if (x0 >= y0) {
       if (y0 >= z0) {
-        i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0;
+        i1 = 1;
+        j1 = 0;
+        k1 = 0;
+        i2 = 1;
+        j2 = 1;
+        k2 = 0;
       } else if (x0 >= z0) {
-        i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1;
+        i1 = 1;
+        j1 = 0;
+        k1 = 0;
+        i2 = 1;
+        j2 = 0;
+        k2 = 1;
       } else {
-        i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1;
+        i1 = 0;
+        j1 = 0;
+        k1 = 1;
+        i2 = 1;
+        j2 = 0;
+        k2 = 1;
       }
     } else if (y0 < z0) {
-      i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1;
+      i1 = 0;
+      j1 = 0;
+      k1 = 1;
+      i2 = 0;
+      j2 = 1;
+      k2 = 1;
     } else if (x0 < z0) {
-      i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1;
+      i1 = 0;
+      j1 = 1;
+      k1 = 0;
+      i2 = 0;
+      j2 = 1;
+      k2 = 1;
     } else {
-      i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0;
+      i1 = 0;
+      j1 = 1;
+      k1 = 0;
+      i2 = 1;
+      j2 = 1;
+      k2 = 0;
     }
     var x1 = x0 - i1 + G3;
     var y1 = y0 - j1 + G3;
@@ -3878,11 +4066,12 @@ function makeNoise3D() {
     var ii = i0 & 255;
     var jj = j0 & 255;
     var kk = k0 & 255;
-    return 32 * (
-      contrib(x0, y0, z0, permMod12[ii + perm[jj + perm[kk]]]) +
-      contrib(x1, y1, z1, permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]]) +
-      contrib(x2, y2, z2, permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]]) +
-      contrib(x3, y3, z3, permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]])
+    return (
+      32 *
+      (contrib(x0, y0, z0, permMod12[ii + perm[jj + perm[kk]]]) +
+        contrib(x1, y1, z1, permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]]) +
+        contrib(x2, y2, z2, permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]]) +
+        contrib(x3, y3, z3, permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]]))
     );
   };
 }
