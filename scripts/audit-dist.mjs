@@ -81,8 +81,7 @@ if (!existsSync(path.join(DIST, 'index.html'))) {
 }
 
 const files = await walk(DIST);
-const textFiles = files.filter((file) => /\.(?:html|js|css|json|xml|txt|svg|md)$/.test(file));
-if (!files.includes(path.join(DIST, 'skill.md'))) fail('dist/skill.md is missing from the homepage bundle');
+const textFiles = files.filter((file) => /\.(?:html|js|css|json|xml|txt|svg)$/.test(file));
 
 // 2) machine paths, 3) extension URLs, 4) loopback (text files, case-insensitive)
 for (const file of textFiles) {

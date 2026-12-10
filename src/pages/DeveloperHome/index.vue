@@ -100,7 +100,7 @@ let finaleCopyTimer = 0;
 let deckToastTimer = 0;
 let deckToastHideTimer = 0;
 
-const developerPromptPrefix = `请先阅读 TapTap 开发者服务的 skill.md。\n${links.skillPrompt}\n根据我的想法或现有项目，`;
+const developerPromptPrefix = `请先阅读 TapTap 开发者服务的 ${links.agentGuideFile}。\n${links.agentGuideUrl}\n根据我的想法或现有项目，`;
 
 function deckPromptText() {
   return developerPromptPrefix + '帮我继续游戏开发与发布。';
@@ -1304,8 +1304,8 @@ onBeforeUnmount(function () {
               <div class="prompt-deck__main">
                 <p class="prompt-deck__line">
                   查阅
-                  <a class="prompt-deck__url" :href="links.skill" target="_blank" rel="noopener noreferrer">{{
-                    links.skillPrompt
+                  <a class="prompt-deck__url" :href="links.agentGuide" target="_blank" rel="noopener noreferrer">{{
+                    links.agentGuideUrl
                   }}</a
                   >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
                 </p>
