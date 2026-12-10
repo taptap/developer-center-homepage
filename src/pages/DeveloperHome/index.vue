@@ -100,8 +100,10 @@ let finaleCopyTimer = 0;
 let deckToastTimer = 0;
 let deckToastHideTimer = 0;
 
+const developerPromptPrefix = `请先阅读 TapTap 开发者服务的 skill.md。\n${links.skillPrompt}\n根据我的想法或现有项目，`;
+
 function deckPromptText() {
-  return '查阅 ' + links.llmsPrompt + '，根据我的想法或现有项目，帮我继续游戏开发与发布';
+  return developerPromptPrefix + '帮我继续游戏开发与发布。';
 }
 function showDeckToast() {
   const copyToast = document.getElementById('copyToast');
@@ -228,7 +230,7 @@ let moneyCopyTimer = 0;
 let operateCopyTimer = 0;
 function sectionPromptText(key) {
   var tail = key === 'money' ? '向我介绍TapTap的变现方案。' : '为版本更新和持续运营提供建议和规划方案。';
-  return '查阅 ' + links.llmsPrompt + '，根据我的想法或现有项目，' + tail;
+  return developerPromptPrefix + tail;
 }
 function copySectionPrompt(key) {
   writeClipboard(sectionPromptText(key), function (ok) {
@@ -1239,11 +1241,7 @@ onBeforeUnmount(function () {
                 </svg>
               </button>
             </p>
-            <pre class="prompt-box" id="promptBox" hidden>
-请根据我的想法或现有项目，帮我继续游戏开发与发布。
-
-先查阅 TapTap 已发布的文档，再按项目需要继续：
-{{ links.llmsPrompt }}</pre>
+            <pre class="prompt-box" id="promptBox" hidden>{{ deckPromptText() }}</pre>
           </div>
           <div v-if="splitHero" class="hero__map">
             <div class="hero__map-viewport" ref="heroMapViewport">
@@ -1306,8 +1304,8 @@ onBeforeUnmount(function () {
               <div class="prompt-deck__main">
                 <p class="prompt-deck__line">
                   查阅
-                  <a class="prompt-deck__url" :href="links.llmsPrompt" target="_blank" rel="noopener noreferrer">{{
-                    links.llmsPrompt
+                  <a class="prompt-deck__url" :href="links.skill" target="_blank" rel="noopener noreferrer">{{
+                    links.skillPrompt
                   }}</a
                   >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
                 </p>

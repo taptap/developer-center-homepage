@@ -1,4 +1,4 @@
-import { ON_LOOPBACK, PRODUCTION_ORIGIN } from './origin';
+import { ON_LOOPBACK, PRODUCTION_ORIGIN, PROMPT_ORIGIN } from './origin';
 
 /**
  * Every link this page points at, in one place.
@@ -19,6 +19,7 @@ import { ON_LOOPBACK, PRODUCTION_ORIGIN } from './origin';
  */
 const ORIGIN = ON_LOOPBACK ? PRODUCTION_ORIGIN : '';
 const path = (value: string): string => `${ORIGIN}${value}`;
+const SKILL_PATH = '/skill.md';
 
 export const LINKS = {
   // Paths on this origin
@@ -83,8 +84,8 @@ export const LINKS = {
   docsTaptapAd: path('/docs/store/taptap-ad/'),
   docsTapDownload: path('/docs/tap-download/'),
   docsLlms: path('/docs/llms.txt'),
-  // Copied prompts need an absolute URL that agents can open outside the homepage.
-  llmsPrompt: `${PRODUCTION_ORIGIN}/llms.txt`,
+  skill: SKILL_PATH,
+  skillPrompt: `${PROMPT_ORIGIN}${SKILL_PATH}`,
   miniIntro: path('/minigameapidoc/quick-start/guide/minigames-intro/'),
   miniDoc: path('/minigameapidoc/quick-start/document-guide/'),
   miniMcp: path('/minigameapidoc/quick-start/mcp-guide/mcp-setup/'),
