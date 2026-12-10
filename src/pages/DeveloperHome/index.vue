@@ -1511,7 +1511,7 @@ onBeforeUnmount(function () {
                         /></svg
                     ></a>
                     <a class="is-on" :href="links.publishMaker" target="_blank" rel="noopener noreferrer"
-                      >Maker游戏<svg
+                      >TapTap制造<svg
                         class="rhythm__name-arrow"
                         viewBox="0 0 256 256"
                         width="14"
