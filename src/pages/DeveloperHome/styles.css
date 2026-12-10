@@ -1100,7 +1100,8 @@ html.is-keyboard :focus {
   font-size: 12px;
   line-height: 1.9;
 }
-.legal a {
+.legal a,
+.legal span {
   display: inline-block;
   margin-right: 12px;
 }

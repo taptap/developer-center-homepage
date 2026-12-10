@@ -53,7 +53,7 @@ export const LINKS = {
 
   // Footer legal
   icp: 'https://beian.miit.gov.cn',
-  icpLicense: 'https://www.taptap.cn/license/www.html',
+  networkCultureLicense: 'https://www.taptap.cn/license/www.html',
   // The old `beian.gov.cn` entry point redirects here; link the https target directly.
   police: 'https://beian.mps.gov.cn/#/query/webSearch?code=31010402003255',
   antiSpam: 'https://www.shjbzx.cn/',
@@ -62,6 +62,8 @@ export const LINKS = {
   mailOperation: 'mailto:operation@taptap.com',
   docsPcStore: path('/docs/pc-store/'),
   docsSdk: path('/docs/sdk/'),
+  // Use the published guide while the new docs routes are being rolled out.
+  docsAppSetup: `${PRODUCTION_ORIGIN}/docs/sdk/access/get-ready/`,
   docsSdkApi: path('/docs/sdk/common/api/'),
   docsSdkUpgrade: path('/docs/sdk/access/v3-to-v4/'),
   docsBattle: path('/docs/sdk/tap-online-battle/features/'),
@@ -81,16 +83,15 @@ export const LINKS = {
   docsTaptapAd: path('/docs/store/taptap-ad/'),
   docsTapDownload: path('/docs/tap-download/'),
   docsLlms: path('/docs/llms.txt'),
-  llmsTxt: path('/llms.txt'),
+  // Copied prompts need an absolute URL that agents can open outside the homepage.
   llmsPrompt: `${PRODUCTION_ORIGIN}/llms.txt`,
-  agentPrompt: 'https://developer.xdrnd.cn/docs/skill.md',
   miniIntro: path('/minigameapidoc/quick-start/guide/minigames-intro/'),
   miniDoc: path('/minigameapidoc/quick-start/document-guide/'),
   miniMcp: path('/minigameapidoc/quick-start/mcp-guide/mcp-setup/'),
   miniAd: path('/minigameapidoc/quick-start/mcp-guide/ad-integration-guide/'),
   cliSkillEdit: path('/v3/cli/skills/taptap-app-edit/'),
   cliSkillDoc: path('/v3/cli/skills/taptap-cli.md'),
-  publishH5: path('/minigameapidoc/quick-start/mcp-guide/mcp-setup/'),
+  publishH5: path('/agents/#publish'),
   publishMinigame: path('/minigameapidoc/quick-start/guide/minigames-intro/'),
   publishMaker: 'https://maker.taptap.cn/',
   publishPc: path('/docs/pc-store/'),

@@ -101,9 +101,7 @@ let deckToastTimer = 0;
 let deckToastHideTimer = 0;
 
 function deckPromptText() {
-  var night = !!document.querySelector('.hero--night');
-  var url = night ? links.agentPrompt : links.llmsPrompt;
-  return '查阅 ' + url + '，根据我的想法或现有项目，帮我继续游戏开发与发布';
+  return '查阅 ' + links.llmsPrompt + '，根据我的想法或现有项目，帮我继续游戏开发与发布';
 }
 function showDeckToast() {
   const copyToast = document.getElementById('copyToast');
@@ -230,7 +228,7 @@ let moneyCopyTimer = 0;
 let operateCopyTimer = 0;
 function sectionPromptText(key) {
   var tail = key === 'money' ? '向我介绍TapTap的变现方案。' : '为版本更新和持续运营提供建议和规划方案。';
-  return '查阅 ' + links.agentPrompt + '，根据我的想法或现有项目，' + tail;
+  return '查阅 ' + links.llmsPrompt + '，根据我的想法或现有项目，' + tail;
 }
 function copySectionPrompt(key) {
   writeClipboard(sectionPromptText(key), function (ok) {
@@ -458,7 +456,7 @@ onBeforeUnmount(function () {
                             d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,120,47.65,76,128,32l80.35,44Zm8,99.64V133.83l80-43.78v85.76Z"
                           /></svg
                         ><span><strong>Maker 游戏</strong><small>Maker 作品的发布与运营</small></span></a
-                      ><a class="mega-link" :href="links.miniMcp"
+                      ><a class="mega-link" :href="links.publishH5"
                         ><svg class="icon icon-regular" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
                           <path
                             d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V88H40V56Zm0,144H40V104H216v96Z"
@@ -575,7 +573,7 @@ onBeforeUnmount(function () {
                   <div class="mega-cols">
                     <div class="mega-column">
                       <h3>开发接入</h3>
-                      <a class="mega-link" :href="links.docsSdk"
+                      <a class="mega-link" :href="links.docsAppSetup"
                         ><svg class="icon icon-regular" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
                           <path
                             d="M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z"
@@ -1245,7 +1243,7 @@ onBeforeUnmount(function () {
 请根据我的想法或现有项目，帮我继续游戏开发与发布。
 
 先查阅 TapTap 已发布的文档，再按项目需要继续：
-{{ links.llmsTxt }}</pre>
+{{ links.llmsPrompt }}</pre>
           </div>
           <div v-if="splitHero" class="hero__map">
             <div class="hero__map-viewport" ref="heroMapViewport">
@@ -1308,12 +1306,9 @@ onBeforeUnmount(function () {
               <div class="prompt-deck__main">
                 <p class="prompt-deck__line">
                   查阅
-                  <a
-                    class="prompt-deck__url"
-                    :href="nightLayout ? links.agentPrompt : links.llmsPrompt"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >{{ nightLayout ? links.agentPrompt : links.llmsPrompt }}</a
+                  <a class="prompt-deck__url" :href="links.llmsPrompt" target="_blank" rel="noopener noreferrer">{{
+                    links.llmsPrompt
+                  }}</a
                   >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
                 </p>
               </div>
@@ -2662,12 +2657,10 @@ onBeforeUnmount(function () {
               <div>易玩（上海）网络科技有限公司　上海市静安区灵石路 718 号 B1 北楼　©2026 TapTap</div>
               <div>
                 <a :href="links.icp" target="_blank" rel="nofollow noopener noreferrer">沪ICP备16012525号</a>
-                <a :href="links.icpLicense" target="_blank" rel="nofollow noopener noreferrer"
-                  >沪网文(2019)3544-255号</a
+                <a :href="links.networkCultureLicense" target="_blank" rel="nofollow noopener noreferrer"
+                  >沪网文（2025）0236-071 号</a
                 >
-                <a :href="links.icpLicense" target="_blank" rel="nofollow noopener noreferrer"
-                  >经营许可证编号: 沪B2-20170322</a
-                >
+                <span>增值电信业务经营许可证：沪 B2-20170322</span>
                 <a :href="links.police" target="_blank" rel="nofollow noopener noreferrer"
                   ><img :src="homeAssets['network_security@2x.png']" alt="" />沪公网安备 31010402003255 号</a
                 >
