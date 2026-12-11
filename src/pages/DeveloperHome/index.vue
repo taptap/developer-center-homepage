@@ -94,14 +94,16 @@ watch(splitHero, function () {
 
 const deckCopyLabel = ref('复制 Prompt 指令');
 const deckCopied = ref(false);
+const finaleCopied = ref(false);
 let deckCopyTimer = 0;
+let finaleCopyTimer = 0;
 let deckToastTimer = 0;
 let deckToastHideTimer = 0;
 
+const developerPromptPrefix = `请先阅读 TapTap 开发者服务的 ${links.agentGuideFile}。\n${links.agentGuideUrl}\n根据我的想法或现有项目，`;
+
 function deckPromptText() {
-  var night = !!document.querySelector('.hero--night');
-  var url = night ? links.agentPrompt : links.llmsPrompt;
-  return '查阅 ' + url + '，根据我的想法或现有项目，帮我继续游戏开发与发布';
+  return developerPromptPrefix + '帮我继续游戏开发与发布。';
 }
 function showDeckToast() {
   const copyToast = document.getElementById('copyToast');
@@ -176,25 +178,20 @@ function onDeckChipKey(event) {
   event.preventDefault();
   scrollDeckChip(event);
 }
-function copyDeckPrompt() {
-  const textToCopy = deckPromptText();
-  function finish(ok) {
-    markDeckCopied(ok);
-    if (ok && !document.querySelector('.hero--night')) showDeckToast();
-  }
+function writeClipboard(text, done) {
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(textToCopy).then(
+    navigator.clipboard.writeText(text).then(
       function () {
-        finish(true);
+        done(true);
       },
       function () {
-        finish(false);
+        done(false);
       },
     );
     return;
   }
   const ta = document.createElement('textarea');
-  ta.value = textToCopy;
+  ta.value = text;
   ta.setAttribute('readonly', '');
   ta.style.position = 'fixed';
   ta.style.left = '0';
@@ -209,7 +206,44 @@ function copyDeckPrompt() {
     ok = false;
   }
   if (ta.parentNode) ta.parentNode.removeChild(ta);
-  finish(ok);
+  done(ok);
+}
+function copyDeckPrompt() {
+  writeClipboard(deckPromptText(), function (ok) {
+    markDeckCopied(ok);
+    if (ok && !document.querySelector('.hero--night')) showDeckToast();
+  });
+}
+function copyFinalePrompt() {
+  writeClipboard(deckPromptText(), function (ok) {
+    window.clearTimeout(finaleCopyTimer);
+    finaleCopied.value = !!ok;
+    if (!ok) return;
+    finaleCopyTimer = window.setTimeout(function () {
+      finaleCopied.value = false;
+    }, 3000);
+  });
+}
+const moneyCopied = ref(false);
+const operateCopied = ref(false);
+let moneyCopyTimer = 0;
+let operateCopyTimer = 0;
+function sectionPromptText(key) {
+  var tail = key === 'money' ? '向我介绍TapTap的变现方案。' : '为版本更新和持续运营提供建议和规划方案。';
+  return developerPromptPrefix + tail;
+}
+function copySectionPrompt(key) {
+  writeClipboard(sectionPromptText(key), function (ok) {
+    var copied = key === 'money' ? moneyCopied : operateCopied;
+    window.clearTimeout(key === 'money' ? moneyCopyTimer : operateCopyTimer);
+    copied.value = !!ok;
+    if (!ok) return;
+    var timer = window.setTimeout(function () {
+      copied.value = false;
+    }, 3000);
+    if (key === 'money') moneyCopyTimer = timer;
+    else operateCopyTimer = timer;
+  });
 }
 function fitDeckTools() {
   var bar = document.getElementById('promptDeckBar');
@@ -260,6 +294,8 @@ onBeforeUnmount(function () {
   window.clearTimeout(deckCopyTimer);
   window.clearTimeout(deckToastTimer);
   window.clearTimeout(deckToastHideTimer);
+  window.clearTimeout(moneyCopyTimer);
+  window.clearTimeout(operateCopyTimer);
 });
 </script>
 
@@ -422,7 +458,7 @@ onBeforeUnmount(function () {
                             d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,120,47.65,76,128,32l80.35,44Zm8,99.64V133.83l80-43.78v85.76Z"
                           /></svg
                         ><span><strong>Maker 游戏</strong><small>Maker 作品的发布与运营</small></span></a
-                      ><a class="mega-link" :href="links.miniMcp"
+                      ><a class="mega-link" :href="links.publishH5"
                         ><svg class="icon icon-regular" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
                           <path
                             d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V88H40V56Zm0,144H40V104H216v96Z"
@@ -539,7 +575,7 @@ onBeforeUnmount(function () {
                   <div class="mega-cols">
                     <div class="mega-column">
                       <h3>开发接入</h3>
-                      <a class="mega-link" :href="links.docsSdk"
+                      <a class="mega-link" :href="links.docsAppSetup"
                         ><svg class="icon icon-regular" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
                           <path
                             d="M223.85,47.12a16,16,0,0,0-15-15c-12.58-.75-44.73.4-71.41,27.07L132.69,64H74.36A15.91,15.91,0,0,0,63,68.68L28.7,103a16,16,0,0,0,9.07,27.16l38.47,5.37,44.21,44.21,5.37,38.49a15.94,15.94,0,0,0,10.78,12.92,16.11,16.11,0,0,0,5.1.83A15.91,15.91,0,0,0,153,227.3L187.32,193A15.91,15.91,0,0,0,192,181.64V123.31l4.77-4.77C223.45,91.86,224.6,59.71,223.85,47.12ZM74.36,80h42.33L77.16,119.52,40,114.34Zm74.41-9.45a76.65,76.65,0,0,1,59.11-22.47,76.46,76.46,0,0,1-22.42,59.16L128,164.68,91.32,128ZM176,181.64,141.67,216l-5.19-37.17L176,139.31Zm-74.16,9.5C97.34,201,82.29,224,40,224a8,8,0,0,1-8-8c0-42.29,23-57.34,32.86-61.85a8,8,0,0,1,6.64,14.56c-6.43,2.93-20.62,12.36-23.12,38.91,26.55-2.5,36-16.69,38.91-23.12a8,8,0,1,1,14.56,6.64Z"
@@ -1205,11 +1241,7 @@ onBeforeUnmount(function () {
                 </svg>
               </button>
             </p>
-            <pre class="prompt-box" id="promptBox" hidden>
-请根据我的想法或现有项目，帮我继续游戏开发与发布。
-
-先查阅 TapTap 已发布的文档，再按项目需要继续：
-{{ links.llmsTxt }}</pre>
+            <pre class="prompt-box" id="promptBox" hidden>{{ deckPromptText() }}</pre>
           </div>
           <div v-if="splitHero" class="hero__map">
             <div class="hero__map-viewport" ref="heroMapViewport">
@@ -1272,12 +1304,9 @@ onBeforeUnmount(function () {
               <div class="prompt-deck__main">
                 <p class="prompt-deck__line">
                   查阅
-                  <a
-                    class="prompt-deck__url"
-                    :href="nightLayout ? links.agentPrompt : links.llmsPrompt"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >{{ nightLayout ? links.agentPrompt : links.llmsPrompt }}</a
+                  <a class="prompt-deck__url" :href="links.agentGuide" target="_blank" rel="noopener noreferrer">{{
+                    links.agentGuideUrl
+                  }}</a
                   >，<br class="prompt-deck__break" />根据我的想法或现有项目，帮我继续游戏开发与发布
                 </p>
               </div>
@@ -1328,20 +1357,10 @@ onBeforeUnmount(function () {
                     @click="copyDeckPrompt"
                   >
                     <span class="prompt-deck__copy-ico">
-                      <svg
-                        class="prompt-deck__copy-mark"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <rect x="9" y="9" width="13" height="13" rx="2" stroke-width="2"></rect>
+                      <svg class="prompt-deck__copy-mark" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
                         <path
-                          d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></path>
+                          d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                        />
                       </svg>
                       <svg class="prompt-deck__copy-check" viewBox="0 0 256 256" aria-hidden="true">
                         <path fill="currentColor" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Z" />
@@ -1485,7 +1504,7 @@ onBeforeUnmount(function () {
                         /></svg
                     ></a>
                     <a class="is-on" :href="links.publishMaker" target="_blank" rel="noopener noreferrer"
-                      >Maker游戏<svg
+                      >TapTap制造<svg
                         class="rhythm__name-arrow"
                         viewBox="0 0 256 256"
                         width="14"
@@ -2061,6 +2080,7 @@ onBeforeUnmount(function () {
       </section>
 
       <div class="mod-plate">
+        <div v-if="nightLayout" class="night-dots" aria-hidden="true"></div>
         <section class="mod-money" id="system">
           <div class="wrap">
             <header class="mod-head">
@@ -2223,20 +2243,43 @@ onBeforeUnmount(function () {
             </div>
             <div class="money-foot">
               <p>开通条件与支持范围，详见对应文档。</p>
-              <button type="button" class="navy-pill money-ai" data-task="monetize">
-                让 AI 帮我选择与接入
-                <svg
-                  class="pico navy-pill__arrow"
-                  viewBox="0 0 256 256"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"
-                  />
-                </svg>
+              <button
+                type="button"
+                class="navy-pill navy-pill--prompt money-ai"
+                :class="{ 'is-copied': moneyCopied }"
+                @click="copySectionPrompt('money')"
+              >
+                <span class="navy-pill__idle" :aria-hidden="moneyCopied ? 'true' : 'false'">
+                  <svg
+                    class="navy-pill__spark"
+                    viewBox="0 0 256 256"
+                    width="18"
+                    height="18"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                    />
+                  </svg>
+                  让 AI 帮我选择与接入
+                </span>
+                <span class="navy-pill__done" :aria-hidden="moneyCopied ? 'false' : 'true'">
+                  <svg
+                    class="navy-pill__check"
+                    viewBox="0 0 256 256"
+                    width="18"
+                    height="18"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"
+                    />
+                  </svg>
+                  <span>已复制指令</span>
+                </span>
               </button>
             </div>
           </div>
@@ -2274,7 +2317,44 @@ onBeforeUnmount(function () {
                 <p class="mod-kicker">MEET YOUR PLAYERS</p>
                 <h2 class="mod-title"><span>倾听</span>玩家的声音，<br />找到下一步方向。</h2>
                 <p class="growth-intro">把社区反馈与游戏数据结合起来，<br />为版本更新和持续运营提供依据。</p>
-                <NavyPill data-task="operate">和 AI 一起安排下一步</NavyPill>
+                <button
+                  type="button"
+                  class="navy-pill navy-pill--prompt"
+                  :class="{ 'is-copied': operateCopied }"
+                  @click="copySectionPrompt('operate')"
+                >
+                  <span class="navy-pill__idle" :aria-hidden="operateCopied ? 'true' : 'false'">
+                    <svg
+                      class="navy-pill__spark"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                      />
+                    </svg>
+                    和 AI 一起安排下一步
+                  </span>
+                  <span class="navy-pill__done" :aria-hidden="operateCopied ? 'false' : 'true'">
+                    <svg
+                      class="navy-pill__check"
+                      viewBox="0 0 256 256"
+                      width="18"
+                      height="18"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"
+                      />
+                    </svg>
+                    <span>已复制指令</span>
+                  </span>
+                </button>
                 <div class="growth-more">
                   <a :href="links.adPlatform" target="_blank" rel="noopener">广告推广</a>
                   <a :href="links.resExchange" target="_blank" rel="noopener">资源置换</a>
@@ -2496,17 +2576,54 @@ onBeforeUnmount(function () {
         </div>
       </section>
       <div class="finale">
+        <div class="finale-waves" aria-hidden="true"></div>
+        <div class="finale-particles" aria-hidden="true">
+          <div class="finale-hazes"></div>
+          <div class="finale-starfield finale-starfield--sm"></div>
+          <div class="finale-starfield finale-starfield--md"></div>
+          <div class="finale-starfield finale-starfield--lg"></div>
+        </div>
         <section class="end">
           <div class="wrap">
             <p class="end-kicker">YOUR NEXT GAME STARTS HERE</p>
             <h2>下一个好玩的想法<br /><span>现在就开始</span></h2>
-            <button type="button" class="end-copy" id="copyIdea">
-              <svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true">
-                <path
-                  d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"
-                />
-              </svg>
-              复制指令给 AI Agent
+            <button type="button" class="end-copy" :class="{ 'is-copied': finaleCopied }" @click="copyFinalePrompt">
+              <span class="end-copy__glow" aria-hidden="true">
+                <span class="end-copy__orb end-copy__orb--1"></span>
+                <span class="end-copy__orb end-copy__orb--2"></span>
+                <span class="end-copy__orb end-copy__orb--3"></span>
+                <span class="end-copy__orb end-copy__orb--4"></span>
+                <span class="end-copy__orb end-copy__orb--5"></span>
+                <span class="end-copy__orb end-copy__orb--6"></span>
+                <span class="end-copy__orb end-copy__orb--7"></span>
+                <span class="end-copy__orb end-copy__orb--8"></span>
+                <span class="end-copy__orb end-copy__orb--9"></span>
+                <span class="end-copy__orb end-copy__orb--10"></span>
+                <span class="end-copy__orb end-copy__orb--11"></span>
+                <span class="end-copy__orb end-copy__orb--12"></span>
+              </span>
+              <span class="end-copy__idle" :aria-hidden="finaleCopied ? 'true' : 'false'">
+                <svg class="pico" viewBox="0 0 256 256" width="18" height="18" fill="#fff" aria-hidden="true">
+                  <path
+                    d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z"
+                  />
+                </svg>
+                <span>复制指令给 AI Agent</span>
+              </span>
+              <span class="end-copy__done" :aria-hidden="finaleCopied ? 'false' : 'true'">
+                <svg class="pico" viewBox="0 0 256 256" width="18" height="18" aria-hidden="true">
+                  <path fill="#fff" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Z" />
+                  <path
+                    fill="none"
+                    stroke="#00c9b6"
+                    stroke-width="20"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M172 104 L118 158 L88 128"
+                  />
+                </svg>
+                <span>已复制指令</span>
+              </span>
             </button>
           </div>
         </section>
@@ -2538,12 +2655,10 @@ onBeforeUnmount(function () {
               <div>易玩（上海）网络科技有限公司　上海市静安区灵石路 718 号 B1 北楼　©2026 TapTap</div>
               <div>
                 <a :href="links.icp" target="_blank" rel="nofollow noopener noreferrer">沪ICP备16012525号</a>
-                <a :href="links.icpLicense" target="_blank" rel="nofollow noopener noreferrer"
-                  >沪网文(2019)3544-255号</a
+                <a :href="links.networkCultureLicense" target="_blank" rel="nofollow noopener noreferrer"
+                  >沪网文（2025）0236-071 号</a
                 >
-                <a :href="links.icpLicense" target="_blank" rel="nofollow noopener noreferrer"
-                  >经营许可证编号: 沪B2-20170322</a
-                >
+                <span>增值电信业务经营许可证：沪 B2-20170322</span>
                 <a :href="links.police" target="_blank" rel="nofollow noopener noreferrer"
                   ><img :src="homeAssets['network_security@2x.png']" alt="" />沪公网安备 31010402003255 号</a
                 >

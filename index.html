@@ -201,15 +201,26 @@
     </div>
     <div id="app"></div>
     <script>
-      // Safety net: if the entry check never reports back (bundle error, blocked API, slow
-      // network), reveal the page instead of leaving the gate up forever. It marks the page as
-      // revealed, and `src/boot/entry-gate.ts` reads that mark: once the homepage is visible it
-      // must not redirect anymore, or the visitor watches the page appear and then jump.
-      window.__consoleEntryTimer = window.setTimeout(function () {
+      // The homepage root never auto-enters the console, so the gate would only delay the
+      // page. Drop it before the bundle loads. Query and hash still count as the root;
+      // `developer.taptap.cn` and `developer.xdrnd.cn` both serve this document at `/`.
+      // Any other path keeps the safety net below.
+      var entryPath = window.location.pathname || '/';
+      if (entryPath === '/' || entryPath === '/index.html') {
         window.__consoleEntryRevealed = true;
-        var gate = document.querySelector('.entry-gate');
-        if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
-      }, 3000);
+        var homeGate = document.querySelector('.entry-gate');
+        if (homeGate && homeGate.parentNode) homeGate.parentNode.removeChild(homeGate);
+      } else {
+        // Safety net: if the entry check never reports back (bundle error, blocked API, slow
+        // network), reveal the page instead of leaving the gate up forever. It marks the page as
+        // revealed, and `src/boot/entry-gate.ts` reads that mark: once the homepage is visible it
+        // must not redirect anymore, or the visitor watches the page appear and then jump.
+        window.__consoleEntryTimer = window.setTimeout(function () {
+          window.__consoleEntryRevealed = true;
+          var gate = document.querySelector('.entry-gate');
+          if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
+        }, 3000);
+      }
     </script>
     <script type="module" src="/src/main.ts"></script>
   </body>

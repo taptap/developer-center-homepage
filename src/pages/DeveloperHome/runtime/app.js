@@ -1373,7 +1373,8 @@ window.startDeveloperHome = function () {
           var tileMid = leftBox.top + leftBox.height / 2;
           function inkX(fig, side) {
             var svg = fig.querySelector('svg');
-            var ctm = svg.getScreenCTM();
+            var ctm = svg && svg.getScreenCTM();
+            if (!ctm) return null;
             var edge = side === 'right' ? -Infinity : Infinity;
             var nodes = svg.querySelectorAll('path,ellipse,circle');
             var i;
@@ -1386,35 +1387,52 @@ window.startDeveloperHome = function () {
               var p2 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(ctm);
               var minX = Math.min(p1.x, p2.x);
               var maxX = Math.max(p1.x, p2.x);
+              if (!isFinite(minX) || !isFinite(maxX)) continue;
               if (side === 'right' && maxX > edge) edge = maxX;
               if (side === 'left' && minX < edge) edge = minX;
             }
-            return edge;
+            return isFinite(edge) ? edge : null;
           }
-          var leftOuter = (leftFig ? inkX(leftFig, 'right') : leftEdge.right) + 14;
-          var rightOuter = (rightFig ? inkX(rightFig, 'left') : rightEdge.left) - 14;
-          var fromLeft = local(leftEdge, leftOuter, tileMid);
-          var toLeft = local(leftBox, leftBox.left, tileMid);
-          var fromRight = local(rightBox, rightBox.right, tileMid);
-          var toRight = local(rightEdge, rightOuter, tileMid);
-          leftPath.setAttribute(
-            'd',
-            'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
-          );
-          rightPath.setAttribute(
-            'd',
-            'M ' + round(fromRight.x) + ' ' + round(fromRight.y) + ' L ' + round(toRight.x) + ' ' + round(toRight.y),
-          );
-          if (leftBeam)
-            leftBeam.setAttribute(
+          var leftInk = leftFig ? inkX(leftFig, 'right') : leftEdge.right;
+          var rightInk = rightFig ? inkX(rightFig, 'left') : rightEdge.left;
+          var leftOuter = typeof leftInk === 'number' && isFinite(leftInk) ? leftInk + 14 : null;
+          var rightOuter = typeof rightInk === 'number' && isFinite(rightInk) ? rightInk - 14 : null;
+          if (leftOuter === null || rightOuter === null) {
+            leftPath.setAttribute('d', '');
+            rightPath.setAttribute('d', '');
+            if (leftBeam) leftBeam.setAttribute('d', '');
+            if (rightBeam) rightBeam.setAttribute('d', '');
+          } else {
+            var fromLeft = local(leftEdge, leftOuter, tileMid);
+            var toLeft = local(leftBox, leftBox.left, tileMid);
+            var fromRight = local(rightBox, rightBox.right, tileMid);
+            var toRight = local(rightEdge, rightOuter, tileMid);
+            leftPath.setAttribute(
               'd',
               'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
             );
-          if (rightBeam)
-            rightBeam.setAttribute(
+            rightPath.setAttribute(
               'd',
-              'M ' + round(toRight.x) + ' ' + round(toRight.y) + ' L ' + round(fromRight.x) + ' ' + round(fromRight.y),
+              'M ' + round(fromRight.x) + ' ' + round(fromRight.y) + ' L ' + round(toRight.x) + ' ' + round(toRight.y),
             );
+            if (leftBeam)
+              leftBeam.setAttribute(
+                'd',
+                'M ' + round(fromLeft.x) + ' ' + round(fromLeft.y) + ' L ' + round(toLeft.x) + ' ' + round(toLeft.y),
+              );
+            if (rightBeam)
+              rightBeam.setAttribute(
+                'd',
+                'M ' +
+                  round(toRight.x) +
+                  ' ' +
+                  round(toRight.y) +
+                  ' L ' +
+                  round(fromRight.x) +
+                  ' ' +
+                  round(fromRight.y),
+              );
+          }
           if (downPath && services) {
             var servicesBox = services.getBoundingClientRect();
             var times = document.querySelector('.studio-times');
@@ -3096,37 +3114,6 @@ window.startDeveloperHome = function () {
       area.parentNode.removeChild(area);
     });
 
-  var copyIdea = document.getElementById('copyIdea');
-  if (copyIdea)
-    copyIdea.addEventListener('click', function () {
-      var box = document.getElementById('promptBox');
-      var text = box ? box.textContent.replace(/^\s+|\s+$/g, '') : '';
-      function done(ok) {
-        showToast(ok ? '已复制，粘贴到你的 AI Agent 即可' : '可在指令框中选择文字并复制');
-      }
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(
-          function () {
-            done(true);
-          },
-          function () {
-            done(false);
-          },
-        );
-        return;
-      }
-      var area = document.createElement('textarea');
-      area.value = text;
-      document.body.appendChild(area);
-      area.select();
-      try {
-        done(document.execCommand('copy'));
-      } catch (err) {
-        done(false);
-      }
-      area.parentNode.removeChild(area);
-    });
-
   var waveOptions = {
     color: '#2cffe2',
     accent: '#b0baff',
@@ -3389,7 +3376,7 @@ window.startDeveloperHome = function () {
       fade.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#ffffff', 'stop-opacity': '0' }));
       fade.appendChild(svgEl('stop', { offset: '0.3', 'stop-color': '#ffffff', 'stop-opacity': '0.08' }));
       fade.appendChild(svgEl('stop', { offset: '0.7', 'stop-color': '#ffffff', 'stop-opacity': '0.45' }));
-      fade.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#ffffff', 'stop-opacity': '0.75' }));
+      fade.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#ffffff', 'stop-opacity': '0.5' }));
       var mask = svgEl('mask', {
         id: 'gc-mask',
         maskUnits: 'userSpaceOnUse',
@@ -3451,14 +3438,14 @@ window.startDeveloperHome = function () {
         class: 'growth-curve__end growth-curve__active',
         r: '7',
         fill: '#00d9c5',
-        stroke: '#0e1931',
+        stroke: '#1b203b',
         'stroke-width': '4',
       });
       activeDot = svgEl('circle', {
         class: 'growth-curve__active',
         r: '7',
         fill: '#00d9c5',
-        stroke: '#0e1931',
+        stroke: '#1b203b',
         'stroke-width': '4',
         visibility: 'hidden',
       });
@@ -3702,7 +3689,504 @@ window.startDeveloperHome = function () {
   }
   mountGrowthCurve();
   mountHeroDots();
+  mountFinaleWaves();
+  mountFinaleParticles();
 };
+function canvasBlurWorks() {
+  var canvas = document.createElement('canvas');
+  var ctx = canvas.getContext && canvas.getContext('2d');
+  var pixel;
+  if (!ctx || ctx.filter === undefined) return false;
+  canvas.width = 16;
+  canvas.height = 16;
+  try {
+    ctx.filter = 'blur(8px)';
+  } catch (err) {
+    return false;
+  }
+  if (!ctx.filter) return false;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(7, 7, 2, 2);
+  try {
+    pixel = ctx.getImageData(0, 8, 1, 1).data;
+  } catch (err) {
+    return false;
+  }
+  return pixel[3] > 0;
+}
+function mountFinaleWaves() {
+  var root = document.querySelector('.finale');
+  var layer = root && root.getElementsByClassName('finale-waves')[0];
+  if (!root || !layer) return;
+  var filterBlur = canvasBlurWorks();
+  var passes = [
+    { blur: 30, canvas: null, ctx: null },
+    { blur: 2, canvas: null, ctx: null },
+    { blur: 15, canvas: null, ctx: null },
+    { blur: 2, canvas: null, ctx: null },
+  ];
+  var noise = makeNoise3D();
+  var colors = [
+    { color: '#00d9c5', alpha: 0.378 },
+    { color: '#0da8ab', alpha: 0.72 },
+    { color: '#1bd3e7', alpha: 0.27 },
+    { color: '#26edcf', alpha: 0.2 },
+  ];
+  var nt = 0;
+  var frame = 0;
+  var running = true;
+  var reduced = false;
+  var passCount = filterBlur ? 1 : passes.length;
+  var passIndex;
+  if (window.matchMedia) {
+    var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reduced = !!(motion && motion.matches);
+  }
+  for (passIndex = 0; passIndex < passCount; passIndex++) {
+    var canvas = document.createElement('canvas');
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.className = filterBlur ? 'finale-wave' : 'finale-wave finale-wave--' + passes[passIndex].blur;
+    layer.appendChild(canvas);
+    if (filterBlur) {
+      var share;
+      for (share = 0; share < passes.length; share++) {
+        passes[share].canvas = canvas;
+        passes[share].ctx = ctx;
+      }
+      break;
+    }
+    passes[passIndex].canvas = canvas;
+    passes[passIndex].ctx = ctx;
+  }
+  function drawWidth() {
+    var view = root.clientWidth || 1;
+    return view <= 560 ? 560 : view;
+  }
+  function waveCenter() {
+    var title = root.getElementsByTagName('h2')[0];
+    if (!title) return (root.clientHeight || 1) * 0.42;
+    var rootBox = root.getBoundingClientRect();
+    var titleBox = title.getBoundingClientRect();
+    return titleBox.top + titleBox.height / 2 - rootBox.top + 136;
+  }
+  function eachCanvas(fn) {
+    var seen = [];
+    var i;
+    for (i = 0; i < passes.length; i++) {
+      if (!passes[i].canvas || seen.indexOf(passes[i].canvas) >= 0) continue;
+      seen.push(passes[i].canvas);
+      fn(passes[i]);
+    }
+  }
+  function resize() {
+    var ratio = window.devicePixelRatio || 1;
+    var w = drawWidth();
+    var h = root.clientHeight || 1;
+    if (ratio > 2) ratio = 2;
+    layer.style.width = w + 'px';
+    layer.style.height = h + 'px';
+    layer.style.marginLeft = -w / 2 + 'px';
+    eachCanvas(function (pass) {
+      pass.canvas.width = Math.floor(w * ratio);
+      pass.canvas.height = Math.floor(h * ratio);
+      pass.canvas.style.width = w + 'px';
+      pass.canvas.style.height = h + 'px';
+      pass.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    });
+    placeWaves();
+  }
+  function drawWave(ctx, index, color, alpha, edgeHalf, centerHalf, amplitude, delay, pull) {
+    var w = drawWidth();
+    var centerY = waveCenter();
+    var pts = [];
+    var mid = w / 2;
+    var x;
+    var y;
+    var time = nt - (delay || 0);
+    var wave;
+    var thin;
+    if (!amplitude) amplitude = 100;
+    ctx.globalAlpha = alpha;
+    for (x = 0; x <= w; x += 6) {
+      wave = noise(x / 900, 0.32 * index, time) * amplitude;
+      if (pull) {
+        thin = noise(x / 900, 0.32 * colors.length, nt) * 50;
+        wave += (thin - wave) * pull;
+      }
+      y = wave + centerY;
+      var dist = mid ? Math.abs(x - mid) / mid : 0;
+      if (dist > 1) dist = 1;
+      var fade = 1 - dist;
+      pts.push({ x: x, y: y, half: edgeHalf + (centerHalf - edgeHalf) * fade * fade });
+    }
+    if (!pts.length) return;
+    var last = pts[pts.length - 1];
+    if (last.x < w) pts.push({ x: w, y: last.y, half: edgeHalf });
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y - pts[0].half);
+    var p;
+    for (p = 1; p < pts.length; p++) ctx.lineTo(pts[p].x, pts[p].y - pts[p].half);
+    for (p = pts.length - 1; p >= 0; p--) ctx.lineTo(pts[p].x, pts[p].y + pts[p].half);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  function placeWaves() {
+    var view = root.clientWidth || 1;
+    var scroller = document.querySelector('.home');
+    var docs = document.querySelector('.mod-docs');
+    var shift = view <= 560 ? -40 : 0;
+    if (view > 560 && scroller) {
+      var scrollerBox = scroller.getBoundingClientRect();
+      var finaleBox = root.getBoundingClientRect();
+      var scrollTop = scroller.scrollTop;
+      var viewH = scroller.clientHeight || 1;
+      var maxScroll = scroller.scrollHeight - viewH;
+      var finaleTop = finaleBox.top - scrollerBox.top + scrollTop;
+      var enter = finaleTop - viewH;
+      var span = maxScroll - enter;
+      var progress = 1;
+      var lift = waveCenter();
+      var docsBox;
+      var docsCenter;
+      if (span > 1) {
+        progress = (scrollTop - enter) / span;
+        if (progress < 0) progress = 0;
+        if (progress > 1) progress = 1;
+      }
+      if (docs) {
+        docsBox = docs.getBoundingClientRect();
+        docsCenter = docsBox.top - scrollerBox.top + scrollTop + docsBox.height / 2;
+        lift = finaleTop + waveCenter() - docsCenter;
+      }
+      if (lift < 0) lift = 0;
+      shift = -lift * 0.5 * (1 - progress);
+    }
+    layer.style.webkitTransform = 'translateY(' + shift + 'px)';
+    layer.style.transform = 'translateY(' + shift + 'px)';
+  }
+  function passCtx(index) {
+    var pass = passes[index];
+    if (filterBlur && pass.ctx.filter !== undefined) pass.ctx.filter = 'blur(' + pass.blur + 'px)';
+    return pass.ctx;
+  }
+  function draw() {
+    var w = drawWidth();
+    var h = root.clientHeight;
+    var i;
+    eachCanvas(function (pass) {
+      if (filterBlur && pass.ctx.filter !== undefined) pass.ctx.filter = 'none';
+      pass.ctx.clearRect(0, 0, w, h);
+    });
+    if (!reduced) nt += 0.0011;
+    var soft = passCtx(0);
+    for (i = 0; i < colors.length; i++) drawWave(soft, i, colors[i].color, colors[i].alpha, 1.5, 25, i < 3 ? 75 : 100);
+    drawWave(passCtx(1), colors.length, '#26edcf', 0.8, 0, 1, 50);
+    drawWave(passCtx(2), colors.length + 1, '#26edcf', 1, 0.5, 5, 100, 0, 0.35);
+    var crisp = passCtx(3);
+    drawWave(crisp, colors.length, '#26edcf', 0.3, 0, 1, 50, 0.12);
+    drawWave(crisp, colors.length, '#26edcf', 0.22, 0, 1, 50, 0.24);
+    eachCanvas(function (pass) {
+      pass.ctx.globalAlpha = 1;
+      if (filterBlur && pass.ctx.filter !== undefined) pass.ctx.filter = 'none';
+    });
+    placeWaves();
+  }
+  function loop() {
+    if (!running) return;
+    draw();
+    if (!reduced) frame = window.requestAnimationFrame(loop);
+  }
+  resize();
+  loop();
+  window.addEventListener('resize', function () {
+    resize();
+    if (reduced) draw();
+  });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (entries) {
+      var seen = entries[0] && entries[0].isIntersecting;
+      if (seen && !running && !reduced) {
+        running = true;
+        loop();
+      } else if (!seen) {
+        running = false;
+        if (frame) window.cancelAnimationFrame(frame);
+      }
+    }).observe(root);
+  }
+}
+function mountFinaleParticles() {
+  var root = document.querySelector('.finale');
+  var layer = root && root.getElementsByClassName('finale-particles')[0];
+  if (!root || !layer) return;
+  var travel = 2000;
+  var counts = [
+    Math.round(Math.round(Math.round((700 * 2) / 3) / 2) / 2),
+    Math.round(Math.round((200 * 2) / 3) / 2),
+    Math.round(Math.round(Math.round((100 * 2) / 3) / 2) / 2),
+  ];
+  var colors = ['0,217,197', '13,168,171', '27,211,231', '38,237,207'];
+  var alphaBands = [
+    [35, 50],
+    [23, 34],
+    [10, 22],
+  ];
+  var fields = layer.getElementsByClassName('finale-starfield');
+  var hazes = layer.getElementsByClassName('finale-hazes')[0];
+  var movers = [];
+  var i;
+  var n;
+  function randomSpan(min, max) {
+    return Math.round((min + Math.random() * (max - min)) * 10) / 10;
+  }
+  function spreadDuration(index, count, min, max) {
+    var t = count <= 1 ? 0.5 : index / (count - 1);
+    var jitter = (Math.random() - 0.5) * ((max - min) / Math.max(count, 1));
+    var value = min + t * (max - min) + jitter;
+    if (value < min) value = min;
+    if (value > max) value = max;
+    return Math.round(value * 10) / 10;
+  }
+  function addPair(parent, className, y, background, duration) {
+    var node = document.createElement('div');
+    var clone;
+    var delay = -randomSpan(0, duration);
+    node.className = className;
+    node.style.top = y + 'px';
+    if (background) node.style.background = background;
+    node.style.webkitAnimationDuration = duration + 's';
+    node.style.animationDuration = duration + 's';
+    node.style.webkitAnimationDelay = delay + 's';
+    node.style.animationDelay = delay + 's';
+    clone = node.cloneNode(false);
+    clone.style.top = y + travel + 'px';
+    parent.appendChild(node);
+    parent.appendChild(clone);
+    return [node, clone];
+  }
+  var specs = [
+    { field: fields[0], count: counts[0], className: 'finale-mote', band: alphaBands[0], min: 45, max: 320 },
+    {
+      field: fields[1],
+      count: counts[1],
+      className: 'finale-mote finale-mote--md',
+      band: alphaBands[1],
+      min: 55,
+      max: 380,
+    },
+    {
+      field: fields[2],
+      count: counts[2],
+      className: 'finale-mote finale-mote--lg',
+      band: alphaBands[2],
+      min: 75,
+      max: 460,
+    },
+  ];
+  for (i = 0; i < specs.length; i++) {
+    if (!specs[i].field) continue;
+    for (n = 0; n < specs[i].count; n++) {
+      var alpha = (specs[i].band[0] + Math.floor(Math.random() * (specs[i].band[1] - specs[i].band[0] + 1))) / 100;
+      var background = 'rgba(' + colors[Math.floor(Math.random() * colors.length)] + ',' + alpha + ')';
+      movers.push({
+        x: Math.random(),
+        kind: 'mote',
+        nodes: addPair(
+          specs[i].field,
+          specs[i].className,
+          Math.floor(Math.random() * travel),
+          background,
+          randomSpan(specs[i].min, specs[i].max),
+        ),
+      });
+    }
+  }
+  if (hazes) {
+    for (n = 0; n < 10; n++) {
+      movers.push({
+        x: Math.random(),
+        kind: 'haze',
+        nodes: addPair(hazes, 'finale-haze', Math.floor(Math.random() * travel), '', spreadDuration(n, 10, 220, 360)),
+      });
+    }
+  }
+  function paint() {
+    var view = root.clientWidth || 1;
+    var width = view <= 560 ? 560 : view;
+    var g;
+    var m;
+    var left;
+    var hide;
+    var moteIndex = 0;
+    if (view <= 560) {
+      layer.style.left = '50%';
+      layer.style.right = 'auto';
+      layer.style.width = '560px';
+      layer.style.marginLeft = '-280px';
+    } else {
+      layer.style.left = '';
+      layer.style.right = '';
+      layer.style.width = '';
+      layer.style.marginLeft = '';
+    }
+    for (g = 0; g < movers.length; g++) {
+      hide = false;
+      if (view <= 560 && movers[g].kind === 'haze') hide = true;
+      if (movers[g].kind === 'mote') {
+        if (view <= 560 && moteIndex % 2 === 1) hide = true;
+        moteIndex += 1;
+      }
+      left = Math.round(movers[g].x * width) + 'px';
+      for (m = 0; m < movers[g].nodes.length; m++) {
+        movers[g].nodes[m].style.left = left;
+        movers[g].nodes[m].style.display = hide ? 'none' : '';
+      }
+    }
+  }
+  var reduced = false;
+  if (window.matchMedia) {
+    var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reduced = !!(motion && motion.matches);
+  }
+  if (reduced) layer.classList.add('is-static');
+  paint();
+  window.addEventListener('resize', paint);
+  if (window.IntersectionObserver && !reduced) {
+    new IntersectionObserver(function (entries) {
+      var seen = entries[0] && entries[0].isIntersecting;
+      if (seen) layer.classList.remove('is-paused');
+      else layer.classList.add('is-paused');
+    }).observe(root);
+  }
+}
+function makeNoise3D() {
+  var F3 = 1 / 3;
+  var G3 = 1 / 6;
+  var grad3 = [
+    [1, 1, 0],
+    [-1, 1, 0],
+    [1, -1, 0],
+    [-1, -1, 0],
+    [1, 0, 1],
+    [-1, 0, 1],
+    [1, 0, -1],
+    [-1, 0, -1],
+    [0, 1, 1],
+    [0, -1, 1],
+    [0, 1, -1],
+    [0, -1, -1],
+  ];
+  var p = [];
+  var perm = [];
+  var permMod12 = [];
+  var i;
+  var j;
+  var swap;
+  for (i = 0; i < 256; i++) p[i] = i;
+  for (i = 255; i > 0; i--) {
+    j = Math.floor(Math.random() * (i + 1));
+    swap = p[i];
+    p[i] = p[j];
+    p[j] = swap;
+  }
+  for (i = 0; i < 512; i++) {
+    perm[i] = p[i & 255];
+    permMod12[i] = perm[i] % 12;
+  }
+  function dot(gi, x, y, z) {
+    var g = grad3[gi];
+    return g[0] * x + g[1] * y + g[2] * z;
+  }
+  function contrib(x, y, z, gi) {
+    var t = 0.6 - x * x - y * y - z * z;
+    if (t < 0) return 0;
+    t *= t;
+    return t * t * dot(gi, x, y, z);
+  }
+  return function (xin, yin, zin) {
+    var s = (xin + yin + zin) * F3;
+    var i0 = Math.floor(xin + s);
+    var j0 = Math.floor(yin + s);
+    var k0 = Math.floor(zin + s);
+    var t = (i0 + j0 + k0) * G3;
+    var x0 = xin - (i0 - t);
+    var y0 = yin - (j0 - t);
+    var z0 = zin - (k0 - t);
+    var i1;
+    var j1;
+    var k1;
+    var i2;
+    var j2;
+    var k2;
+    if (x0 >= y0) {
+      if (y0 >= z0) {
+        i1 = 1;
+        j1 = 0;
+        k1 = 0;
+        i2 = 1;
+        j2 = 1;
+        k2 = 0;
+      } else if (x0 >= z0) {
+        i1 = 1;
+        j1 = 0;
+        k1 = 0;
+        i2 = 1;
+        j2 = 0;
+        k2 = 1;
+      } else {
+        i1 = 0;
+        j1 = 0;
+        k1 = 1;
+        i2 = 1;
+        j2 = 0;
+        k2 = 1;
+      }
+    } else if (y0 < z0) {
+      i1 = 0;
+      j1 = 0;
+      k1 = 1;
+      i2 = 0;
+      j2 = 1;
+      k2 = 1;
+    } else if (x0 < z0) {
+      i1 = 0;
+      j1 = 1;
+      k1 = 0;
+      i2 = 0;
+      j2 = 1;
+      k2 = 1;
+    } else {
+      i1 = 0;
+      j1 = 1;
+      k1 = 0;
+      i2 = 1;
+      j2 = 1;
+      k2 = 0;
+    }
+    var x1 = x0 - i1 + G3;
+    var y1 = y0 - j1 + G3;
+    var z1 = z0 - k1 + G3;
+    var x2 = x0 - i2 + 2 * G3;
+    var y2 = y0 - j2 + 2 * G3;
+    var z2 = z0 - k2 + 2 * G3;
+    var x3 = x0 - 1 + 3 * G3;
+    var y3 = y0 - 1 + 3 * G3;
+    var z3 = z0 - 1 + 3 * G3;
+    var ii = i0 & 255;
+    var jj = j0 & 255;
+    var kk = k0 & 255;
+    return (
+      32 *
+      (contrib(x0, y0, z0, permMod12[ii + perm[jj + perm[kk]]]) +
+        contrib(x1, y1, z1, permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]]) +
+        contrib(x2, y2, z2, permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]]) +
+        contrib(x3, y3, z3, permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]]))
+    );
+  };
+}
 function mountHeroDots() {
   var hero = document.querySelector('.hero');
   var field = hero && hero.querySelector('.hero__dot-field');
@@ -3727,4 +4211,19 @@ function mountHeroDots() {
     dotY = -999;
     if (!dotFrame) dotFrame = window.requestAnimationFrame(paintDotHighlight);
   });
+  function placeSideDots() {
+    var deck = hero.querySelector('.prompt-deck');
+    if (!deck) return;
+    var heroRect = hero.getBoundingClientRect();
+    var deckRect = deck.getBoundingClientRect();
+    var curveTop = deckRect.top - heroRect.top - heroRect.width * 0.036;
+    var y = heroRect.height * 0.58;
+    var limit = curveTop - 120;
+    if (y > limit) y = limit;
+    if (y < 160) y = 160;
+    field.style.setProperty('--side-dot-y', Math.round(y) + 'px');
+  }
+  placeSideDots();
+  window.addEventListener('resize', placeSideDots);
+  if (window.ResizeObserver) new ResizeObserver(placeSideDots).observe(hero);
 }

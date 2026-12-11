@@ -13,6 +13,10 @@ colors:
   raised: '#fbf9f4'
   foam: '#b7efe3'
   cream: '#e4d9cc'
+  night: '#1b203b'
+  glow: '#0da8ab'
+  figure-plate: '#1b253f'
+  figure-edge: '#3e5e70'
 ---
 
 # Design System: TapTap 开发者中心首页
@@ -27,7 +31,7 @@ colors:
 
 ## Colors
 
-纸色是 --paper，正文是 --ink 和 --ink-soft。链接和路径用 --teal / --link，不把青色铺成大面积渐变。深色只用于买断栏和页尾收束。
+纸色是 --paper，正文是 --ink 和 --ink-soft。链接和路径用 --teal / --link，不把青色铺成大面积渐变。暗夜首屏、商业化与运营增长共用的深色底板、页尾收束用 --night。这几块上的浅绿泛光用 --glow，中心透明度 0.3。首屏两侧图形的深色填充用 --figure-plate。两侧图形的外层勾边和方块图标外框共用 --figure-edge。图形内部的浅色线段也用这个色，透明度 0.4。绿色不改。
 
 ## Typography
 
