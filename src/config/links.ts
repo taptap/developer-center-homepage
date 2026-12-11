@@ -1,4 +1,4 @@
-import { ON_LOOPBACK, ON_RND, PRODUCTION_ORIGIN, PROMPT_ORIGIN } from './origin';
+import { ON_LOOPBACK, PRODUCTION_ORIGIN, PROMPT_ORIGIN } from './origin';
 
 /**
  * Every link this page points at, in one place.
@@ -19,8 +19,8 @@ import { ON_LOOPBACK, ON_RND, PRODUCTION_ORIGIN, PROMPT_ORIGIN } from './origin'
  */
 const ORIGIN = ON_LOOPBACK ? PRODUCTION_ORIGIN : '';
 const path = (value: string): string => `${ORIGIN}${value}`;
-// Production uses the published index until its docs Skill route is available.
-const AGENT_GUIDE_PATH = ON_RND ? '/docs/skill.md' : '/llms.txt';
+const AGENT_GUIDE_FILE = 'skill.md';
+const AGENT_GUIDE_PATH = `/docs/${AGENT_GUIDE_FILE}`;
 
 export const LINKS = {
   // Paths on this origin
@@ -87,7 +87,7 @@ export const LINKS = {
   docsLlms: path('/docs/llms.txt'),
   agentGuide: path(AGENT_GUIDE_PATH),
   agentGuideUrl: `${PROMPT_ORIGIN}${AGENT_GUIDE_PATH}`,
-  agentGuideFile: ON_RND ? 'skill.md' : 'llms.txt',
+  agentGuideFile: AGENT_GUIDE_FILE,
   miniIntro: path('/minigameapidoc/quick-start/guide/minigames-intro/'),
   miniDoc: path('/minigameapidoc/quick-start/document-guide/'),
   miniMcp: path('/minigameapidoc/quick-start/mcp-guide/mcp-setup/'),
