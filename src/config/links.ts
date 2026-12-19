@@ -19,8 +19,8 @@ import { ON_LOOPBACK, PRODUCTION_ORIGIN, PROMPT_ORIGIN } from './origin';
  */
 const ORIGIN = ON_LOOPBACK ? PRODUCTION_ORIGIN : '';
 const path = (value: string): string => `${ORIGIN}${value}`;
-const AGENT_GUIDE_FILE = 'skill.md';
-const AGENT_GUIDE_PATH = `/docs/${AGENT_GUIDE_FILE}`;
+const AGENT_GUIDE_FILE = 'create/index.md';
+const AGENT_GUIDE_PATH = `/${AGENT_GUIDE_FILE}`;
 
 export const LINKS = {
   // Paths on this origin
