@@ -2660,7 +2660,7 @@ onBeforeUnmount(function () {
                 >
                 <span>增值电信业务经营许可证：沪 B2-20170322</span>
                 <a :href="links.police" target="_blank" rel="nofollow noopener noreferrer"
-                  ><img :src="homeAssets['network_security@2x.png']" alt="" />沪公网安备 31010402003255 号</a
+                  ><img :src="homeAssets['network_security@2x.png']" alt="" />沪公网安备 31010602009551 号</a
                 >
                 <a :href="links.antiSpam" target="_blank" rel="nofollow noopener noreferrer"
                   ><img :src="homeAssets['internet_reporting@2x.png']" alt="" />上海互联网举报中心</a
