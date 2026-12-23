@@ -57,7 +57,7 @@ export const LINKS = {
   icp: 'https://beian.miit.gov.cn',
   networkCultureLicense: 'https://www.taptap.cn/license/www.html',
   // The old `beian.gov.cn` entry point redirects here; link the https target directly.
-  police: 'https://beian.mps.gov.cn/#/query/webSearch?code=31010402003255',
+  police: 'https://beian.mps.gov.cn/#/query/webSearch?code=31010602009551',
   antiSpam: 'https://www.shjbzx.cn/',
   reportCenter: 'https://www.12377.cn/',
   mailBusiness: 'mailto:cooperation@taptap.com',
